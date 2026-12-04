@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-const SITE_NAME = "InterviewAI";
+const SITE_NAME = "Speaking Tutor";
 
 function upsertMeta(name, content) {
   let el = document.querySelector(`meta[name="${name}"]`);

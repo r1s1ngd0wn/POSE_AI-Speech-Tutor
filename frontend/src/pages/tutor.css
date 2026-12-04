@@ -1,0 +1,13 @@
+.tutor-page { max-width: 980px; padding-block: 2rem; }
+.tutor-card { margin-block: 1.5rem; padding: clamp(1rem, 3vw, 2rem); border: 1px solid var(--color-hairline, #ddd); border-radius: 20px; background: var(--color-surface, #fff); }
+.tutor-card h2 { margin-block: 1rem; }
+.tutor-card form { display: grid; gap: .7rem; max-width: 440px; margin-block: 1.5rem; }
+.tutor-card input:not([type=checkbox]), .tutor-card select { width: 100%; padding: .75rem; border: 1px solid #aaa; border-radius: 8px; font: inherit; }
+.tutor-card input[type=checkbox] { width: auto; margin-right: .5rem; }
+.tutor-card li { margin-block: .6rem; }
+.tutor-options { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1rem; }
+.tutor-card .btn { min-height: 48px; white-space: normal; }
+.tutor-lesson { text-align: center; }
+.tutor-lesson .tutor-options { justify-content: center; }
+.tutor-picture { font-size: 6rem; }
+.tutor-stars { font-size: 2.5rem; }

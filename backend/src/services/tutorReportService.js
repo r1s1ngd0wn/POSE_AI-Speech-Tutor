@@ -19,6 +19,7 @@ const topicsData = require("../data/tutorTopics.json");
 const prompts = require("../prompts");
 const { httpError } = require("../utils/httpError");
 const progressService = require("./tutorProgressService");
+const chatMetrics = require("./tutorChatMetrics");
 const tutorLlm = require("./tutorLlm");
 
 const CRITERIA = ["clarity", "accuracy", "completeness", "participation"];
@@ -63,7 +64,35 @@ function trendOf(values, key) {
   return { label, recentAvg, earlierAvg };
 }
 
-function computeFacts({ progress, sessions, now = new Date().toISOString() }) {
+// What the stored Free talk conversations add that a lesson cannot show: whether the words from the
+// lessons come back when the child is simply talking. Descriptive counts only, as in the chat rubric.
+function freeTalkFacts(chats) {
+  const finished = (Array.isArray(chats) ? chats : []).filter((c) => c.status === "finished" && c.metrics);
+  if (!finished.length) return { conversations: 0, enoughData: false };
+
+  const recent = finished.slice(-rules.freeTalkChats);
+  const words = recent.map((c) => c.metrics.vocabulary);
+  const rates = recent.map((c) => c.metrics.fluency.wordsPerMinute).filter(Number.isFinite);
+  const newWords = [...new Set(recent.flatMap((c) => c.metrics.vocabulary.newWords ?? []))];
+  const spokenWords = [...new Set(recent.flatMap((c) => c.turns
+    .filter((t) => t.role === "child" && !t.blocked)
+    .flatMap((t) => chatMetrics.splitWords(t.text))))];
+
+  return {
+    conversations: finished.length,
+    enoughData: finished.length >= rules.freeTalkMinChats,
+    turnsTaken: recent.reduce((sum, c) => sum + c.metrics.vocabulary.childTurns, 0),
+    wordsSaid: recent.reduce((sum, c) => sum + c.metrics.vocabulary.totalWords, 0),
+    differentWords: spokenWords.length,
+    lessonWordsUsed: spokenWords.filter((w) => chatMetrics.CURRICULUM.has(w)).length,
+    newWordsList: newWords.slice(0, rules.wordsListed),
+    longestTurnWords: Math.max(...words.map((v) => v.longestTurnWords)),
+    wordsPerMinute: rates.length ? Math.round(mean(rates)) : null,
+    blockedTurns: recent.reduce((sum, c) => sum + c.metrics.participation.blockedTurns, 0),
+  };
+}
+
+function computeFacts({ progress, sessions, chats = [], now = new Date().toISOString() }) {
   const ordered = [...sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const completed = ordered.filter((s) => s.status === "completed");
   const scored = ordered.flatMap((s) => s.attempts.filter((a) => a.result.completed).map((a) => ({ ...a, topicId: s.topicId })));
@@ -126,6 +155,7 @@ function computeFacts({ progress, sessions, now = new Date().toISOString() }) {
       practiceList: progressService.practiceWordsFor(progress, now, rules.wordsListed),
     },
     stickersEarned: progress.stickers.length,
+    freeTalk: freeTalkFacts(chats),
     dataNotes: [
       ...(criteria.clarity.samples < scored.length / 2 ? ["Clarity could be measured for fewer than half of the activities, so it is a rough guide."] : []),
       ...(scored.length && scored.filter((a) => a.response?.mode === "picture").length / scored.length > 0.3 ? ["More than a third of the answers were picture taps instead of speech."] : []),
@@ -157,16 +187,23 @@ function templateNarrative(facts) {
   const strengths = [];
   if (facts.strongestCriterion) strengths.push(`{child} is strongest at ${PLAIN[facts.strongestCriterion]} (${facts.criteria[facts.strongestCriterion].average} out of 5).`);
   if (facts.words.mastered > 0 && facts.words.masteredList.length) strengths.push(`Well-known words include ${facts.words.masteredList.slice(0, 4).map((w) => `"${w}"`).join(", ")}.`);
+  if (facts.freeTalk?.enoughData && facts.freeTalk.lessonWordsUsed > 0) {
+    strengths.push(`In free talk with Momo, {child} used ${count(facts.freeTalk.lessonWordsUsed, "word")} from the lessons without being asked.`);
+  }
   if (facts.longestStreakDays >= 2) strengths.push(`{child} has practised on ${facts.longestStreakDays} days in a row at best.`);
 
   const focus = [];
   if (facts.weakestCriterion && facts.weakestCriterion !== facts.strongestCriterion) focus.push(`The area to grow most is ${PLAIN[facts.weakestCriterion]} (${facts.criteria[facts.weakestCriterion].average} out of 5).`);
   if (facts.words.practiceList.length) focus.push(`Words to practise next: ${facts.words.practiceList.slice(0, 5).map((w) => `"${w}"`).join(", ")}.`);
+  if (facts.freeTalk?.enoughData && facts.freeTalk.longestTurnWords <= 3) {
+    focus.push(`In free talk, {child} answers in ${count(facts.freeTalk.longestTurnWords, "word")} at most, so longer answers are the next step.`);
+  }
   for (const note of facts.dataNotes) focus.push(note);
 
   const suggestions = [];
   if (facts.weakestCriterion) suggestions.push(TIPS[facts.weakestCriterion]);
   if (facts.words.practiceList.length) suggestions.push(`Look for "${facts.words.practiceList[0]}" at home or in a picture book and say its name together.`);
+  if (facts.freeTalk?.enoughData) suggestions.push("Ask {child} one question about their day in English and let them answer freely.");
   suggestions.push("A few short sessions a week work better than one long one.");
 
   const cap = (list) => list.slice(0, rules.limits.maxItems);
@@ -191,7 +228,7 @@ function allowedNumbers(facts) {
 }
 
 function allowedWordsIn(facts) {
-  return new Set([...facts.words.masteredList, ...facts.words.practiceList].map((w) => w.toLowerCase()));
+  return new Set([...facts.words.masteredList, ...facts.words.practiceList, ...(facts.freeTalk?.newWordsList ?? [])].map((w) => w.toLowerCase()));
 }
 
 // Returns a list of problems; an empty list means the narrative is supported by the facts.
@@ -271,8 +308,8 @@ const fillChild = (narrative, nickname) => {
 // --- generating and storing ---------------------------------------------------------------------
 
 // deps.llm({ system, user, ... }) -> { text, model, usage }; null forces the template narrative.
-async function buildReport({ child, progress, sessions, now = new Date().toISOString() }, deps = {}) {
-  const facts = computeFacts({ progress, sessions, now });
+async function buildReport({ child, progress, sessions, chats = [], now = new Date().toISOString() }, deps = {}) {
+  const facts = computeFacts({ progress, sessions, chats, now });
   const meta = { promptVersion: null, model: null, usage: null, llmError: null, rejected: [] };
   let narrative = null;
 
@@ -319,8 +356,12 @@ async function buildReport({ child, progress, sessions, now = new Date().toISOSt
 async function generateReport(parentId, childId, deps = {}) {
   const child = await store.tutorChildren.get(childId);
   if (!child || child.parentId !== parentId) throw httpError(404, "child profile not found");
-  const [progress, sessions] = await Promise.all([progressService.getProgress(child.id), store.tutorSessions.valuesWhere("childId", child.id)]);
-  const report = await buildReport({ child, progress, sessions }, deps);
+  const [progress, sessions, chats] = await Promise.all([
+    progressService.getProgress(child.id),
+    store.tutorSessions.valuesWhere("childId", child.id),
+    store.tutorChats.valuesWhere("childId", child.id),
+  ]);
+  const report = await buildReport({ child, progress, sessions, chats }, deps);
   await store.tutorReports.set(child.id, report);
   return publicReport(report);
 }

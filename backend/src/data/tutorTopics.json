@@ -1,87 +1,1604 @@
 {
   "note": "Topic menu the child chooses from (the child never types a topic). vocab is the extra words allowed for that topic. categories drive open questions: the model names a category and a template and code expands the accepted answers. fallback is a vetted lesson used whenever generated content is missing or fails validation.",
-  "blockedCharacterNames": ["pikachu", "mario", "luigi", "mickey", "minnie", "elsa", "anna", "peppa", "spiderman", "batman", "superman", "simba", "nemo", "dora", "elmo", "shrek", "sonic", "zelda"],
+  "blockedCharacterNames": [
+    "pikachu",
+    "mario",
+    "luigi",
+    "mickey",
+    "minnie",
+    "elsa",
+    "anna",
+    "peppa",
+    "spiderman",
+    "batman",
+    "superman",
+    "simba",
+    "nemo",
+    "dora",
+    "elmo",
+    "shrek",
+    "sonic",
+    "zelda"
+  ],
   "categories": {
-    "animal": ["cat", "dog", "bird", "fish", "cow", "horse", "duck", "pig", "rabbit", "lion", "monkey", "elephant", "tiger", "frog"],
-    "color": ["red", "blue", "yellow", "green", "orange", "purple", "pink", "black", "white", "brown"],
-    "food": ["apple", "banana", "milk", "bread", "egg", "rice", "cake", "water", "juice", "cheese", "soup"],
-    "sky": ["sun", "moon", "star", "cloud", "bird"]
+    "animal": [
+      "cat",
+      "dog",
+      "bird",
+      "fish",
+      "cow",
+      "horse",
+      "duck",
+      "pig",
+      "rabbit",
+      "lion",
+      "monkey",
+      "elephant",
+      "tiger",
+      "frog"
+    ],
+    "color": [
+      "red",
+      "blue",
+      "yellow",
+      "green",
+      "orange",
+      "purple",
+      "pink",
+      "black",
+      "white",
+      "brown"
+    ],
+    "food": [
+      "apple",
+      "banana",
+      "milk",
+      "bread",
+      "egg",
+      "rice",
+      "cake",
+      "water",
+      "juice",
+      "cheese",
+      "soup"
+    ],
+    "sky": [
+      "sun",
+      "moon",
+      "star",
+      "cloud",
+      "bird"
+    ],
+    "body": [
+      "hand",
+      "foot",
+      "eye",
+      "nose",
+      "ear",
+      "mouth",
+      "hair",
+      "leg",
+      "arm"
+    ],
+    "toy": [
+      "ball",
+      "doll",
+      "kite",
+      "car",
+      "drum",
+      "bike",
+      "block",
+      "teddy"
+    ],
+    "weather": [
+      "hot",
+      "cold",
+      "sunny",
+      "rainy",
+      "windy",
+      "snow",
+      "cloudy"
+    ],
+    "fruit": [
+      "apple",
+      "banana",
+      "grape",
+      "mango",
+      "lemon",
+      "strawberry",
+      "pear",
+      "orange"
+    ],
+    "vegetable": [
+      "carrot",
+      "tomato",
+      "potato",
+      "corn",
+      "onion",
+      "broccoli"
+    ],
+    "drink": [
+      "water",
+      "juice",
+      "milk",
+      "tea"
+    ],
+    "pet": [
+      "cat",
+      "dog",
+      "fish",
+      "rabbit",
+      "bird",
+      "hamster"
+    ],
+    "sea": [
+      "whale",
+      "dolphin",
+      "crab",
+      "shark",
+      "turtle",
+      "octopus",
+      "fish"
+    ],
+    "bird": [
+      "owl",
+      "parrot",
+      "penguin",
+      "eagle",
+      "swan",
+      "chicken"
+    ],
+    "bug": [
+      "bee",
+      "ant",
+      "butterfly",
+      "ladybug",
+      "spider",
+      "snail"
+    ],
+    "clothes": [
+      "hat",
+      "shirt",
+      "shoes",
+      "socks",
+      "coat",
+      "dress"
+    ],
+    "number": [
+      "one",
+      "two",
+      "three",
+      "four",
+      "five",
+      "six",
+      "seven",
+      "eight",
+      "nine",
+      "ten"
+    ],
+    "shape": [
+      "circle",
+      "square",
+      "triangle",
+      "star",
+      "heart",
+      "diamond"
+    ],
+    "garden": [
+      "flower",
+      "tree",
+      "leaf",
+      "seed",
+      "mushroom",
+      "cactus",
+      "grass"
+    ],
+    "treat": [
+      "cake",
+      "cookie",
+      "icecream",
+      "candy",
+      "donut",
+      "chocolate"
+    ],
+    "ride": [
+      "car",
+      "bus",
+      "train",
+      "plane",
+      "boat",
+      "bike"
+    ],
+    "job": [
+      "doctor",
+      "chef",
+      "farmer",
+      "pilot",
+      "artist",
+      "singer"
+    ],
+    "sport": [
+      "basketball",
+      "tennis",
+      "badminton",
+      "skating",
+      "swimming",
+      "running"
+    ],
+    "instrument": [
+      "drum",
+      "guitar",
+      "piano",
+      "violin",
+      "trumpet",
+      "bell"
+    ]
   },
   "topics": {
     "animals": {
       "label": "Animals",
       "vocab": "cat cats dog dogs bird birds fish cow cows horse horses duck ducks pig pigs rabbit rabbits lion lions monkey monkeys elephant elephants tiger tigers frog frogs animal animals pet pets farm tail ears eyes legs wings milk egg eggs fur zoo baby soft",
-      "pictures": ["cat", "dog", "bird", "fish", "cow", "lion", "rabbit", "duck"],
+      "pictures": [
+        "cat",
+        "dog",
+        "bird",
+        "fish",
+        "cow",
+        "lion",
+        "rabbit",
+        "duck"
+      ],
       "fallback": {
-        "story": { "character": "Momo", "intro": "Momo is a little dragon. Momo likes animals." },
+        "story": {
+          "character": "Momo",
+          "intro": "Momo is a little dragon. Momo likes animals."
+        },
         "items": [
-          { "activityType": "listen_repeat", "say": "I see a cat" },
-          { "activityType": "name_picture", "pictureKey": "cat" },
-          { "activityType": "name_picture", "pictureKey": "dog" },
-          { "activityType": "answer_question", "prompt": "Do you like dogs?", "acceptedAnswers": [{ "text": "Yes I do", "targetWords": ["yes"] }, { "text": "No I do not", "targetWords": ["no"] }] },
-          { "activityType": "answer_question", "prompt": "What animal do you like?", "answerCategory": "animal", "answerTemplate": "I like {w}" }
+          {
+            "activityType": "listen_repeat",
+            "say": "I see a cat"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "cat"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "dog"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Do you like dogs?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I do",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I do not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What animal do you like?",
+            "answerCategory": "animal",
+            "answerTemplate": "I like {w}"
+          }
         ]
       }
     },
     "colors": {
       "label": "Colors",
       "vocab": "red blue yellow green orange purple pink black white brown color colors sun sky grass apple banana flower",
-      "pictures": ["red", "blue", "yellow", "green", "orange", "purple"],
+      "pictures": [
+        "red",
+        "blue",
+        "yellow",
+        "green",
+        "orange",
+        "purple"
+      ],
       "fallback": {
-        "story": { "character": "Pip", "intro": "Pip is a small robot. Pip likes colors." },
+        "story": {
+          "character": "Pip",
+          "intro": "Pip is a small robot. Pip likes colors."
+        },
         "items": [
-          { "activityType": "listen_repeat", "say": "The sun is yellow" },
-          { "activityType": "name_picture", "pictureKey": "red" },
-          { "activityType": "name_picture", "pictureKey": "blue" },
-          { "activityType": "answer_question", "prompt": "Is the sky blue?", "acceptedAnswers": [{ "text": "Yes it is", "targetWords": ["yes"] }] },
-          { "activityType": "answer_question", "prompt": "What color do you like?", "answerCategory": "color", "answerTemplate": "I like {w}" }
+          {
+            "activityType": "listen_repeat",
+            "say": "The sun is yellow"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "red"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "blue"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Is the sky blue?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes it is",
+                "targetWords": [
+                  "yes"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What color do you like?",
+            "answerCategory": "color",
+            "answerTemplate": "I like {w}"
+          }
         ]
       }
     },
     "food": {
       "label": "Food",
       "vocab": "apple apples banana bananas milk bread egg eggs rice cake water juice cheese soup food fruit hungry yummy sweet breakfast lunch dinner orange white",
-      "pictures": ["apple", "banana", "milk", "bread", "egg", "cake"],
+      "pictures": [
+        "apple",
+        "banana",
+        "milk",
+        "bread",
+        "egg",
+        "cake"
+      ],
       "fallback": {
-        "story": { "character": "Bao", "intro": "Bao is a happy bear. Bao likes food." },
+        "story": {
+          "character": "Bao",
+          "intro": "Bao is a happy bear. Bao likes food."
+        },
         "items": [
-          { "activityType": "listen_repeat", "say": "I like apples" },
-          { "activityType": "name_picture", "pictureKey": "apple" },
-          { "activityType": "name_picture", "pictureKey": "banana" },
-          { "activityType": "answer_question", "prompt": "Is milk white?", "acceptedAnswers": [{ "text": "Yes it is", "targetWords": ["yes"] }] },
-          { "activityType": "answer_question", "prompt": "What food do you like?", "answerCategory": "food", "answerTemplate": "I like {w}" }
+          {
+            "activityType": "listen_repeat",
+            "say": "I like apples"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "apple"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "banana"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Is milk white?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes it is",
+                "targetWords": [
+                  "yes"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What food do you like?",
+            "answerCategory": "food",
+            "answerTemplate": "I like {w}"
+          }
         ]
       }
     },
     "nature": {
       "label": "Nature",
       "vocab": "tree trees flower flowers sun rain cloud clouds river hill grass leaf leaves sky wind sea water garden snow warm bird green",
-      "pictures": ["tree", "flower", "sun", "rain", "cloud"],
+      "pictures": [
+        "tree",
+        "flower",
+        "sun",
+        "rain",
+        "cloud"
+      ],
       "fallback": {
-        "story": { "character": "Lila", "intro": "Lila is a little bird. Lila likes the sun and the rain." },
+        "story": {
+          "character": "Lila",
+          "intro": "Lila is a little bird. Lila likes the sun and the rain."
+        },
         "items": [
-          { "activityType": "listen_repeat", "say": "I see a big tree" },
-          { "activityType": "name_picture", "pictureKey": "tree" },
-          { "activityType": "name_picture", "pictureKey": "flower" },
-          { "activityType": "answer_question", "prompt": "Is the sun hot?", "acceptedAnswers": [{ "text": "Yes it is", "targetWords": ["yes"] }] },
-          { "activityType": "answer_question", "prompt": "What do you see in the sky?", "answerCategory": "sky", "answerTemplate": "I see the {w}" }
+          {
+            "activityType": "listen_repeat",
+            "say": "I see a big tree"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "tree"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "flower"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Is the sun hot?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes it is",
+                "targetWords": [
+                  "yes"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What do you see in the sky?",
+            "answerCategory": "sky",
+            "answerTemplate": "I see the {w}"
+          }
         ]
       }
     },
     "space": {
       "label": "Space",
       "vocab": "moon star stars sun earth rocket planet sky night light space spaceship astronaut bright dark round far",
-      "pictures": ["moon", "star", "rocket", "earth"],
+      "pictures": [
+        "moon",
+        "star",
+        "rocket",
+        "earth"
+      ],
       "fallback": {
-        "story": { "character": "Zed", "intro": "Zed is a little star. Zed likes the night sky." },
+        "story": {
+          "character": "Zed",
+          "intro": "Zed is a little star. Zed likes the night sky."
+        },
         "items": [
-          { "activityType": "listen_repeat", "say": "I see the moon" },
-          { "activityType": "name_picture", "pictureKey": "moon" },
-          { "activityType": "name_picture", "pictureKey": "rocket" },
-          { "activityType": "answer_question", "prompt": "Is a star bright?", "acceptedAnswers": [{ "text": "Yes it is", "targetWords": ["yes"] }] },
-          { "activityType": "answer_question", "prompt": "What do you see in the sky?", "answerCategory": "sky", "answerTemplate": "I see the {w}" }
+          {
+            "activityType": "listen_repeat",
+            "say": "I see the moon"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "moon"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "rocket"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Is a star bright?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes it is",
+                "targetWords": [
+                  "yes"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What do you see in the sky?",
+            "answerCategory": "sky",
+            "answerTemplate": "I see the {w}"
+          }
         ]
       }
+    },
+    "body": {
+      "label": "My body",
+      "vocab": "hand hands foot feet eye eyes ear ears nose mouth hair head leg legs arm arms body big small two ten wash clap jump clean soft my i have can see touch part parts touch clap",
+      "pictures": [
+        "hand",
+        "eye",
+        "nose",
+        "ear",
+        "mouth",
+        "foot"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Pip",
+          "intro": "Pip is a small robot. Pip can clap two hands."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "I have two hands"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "hand"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "nose"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Can you clap your hands?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I can",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I can not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What body part can you touch?",
+            "answerCategory": "body",
+            "answerTemplate": "I can touch my {w}"
+          }
+        ]
+      }
+    },
+    "toys": {
+      "label": "Toys",
+      "vocab": "ball doll kite car cars drum bike block blocks teddy toy toys play game fun new old red blue big small fast slow i have like my we share",
+      "pictures": [
+        "ball",
+        "doll",
+        "kite",
+        "car",
+        "drum",
+        "bike"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Bella",
+          "intro": "Bella is a friendly bunny. Bella likes toys."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "I play with my ball"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "ball"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "kite"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Do you like cars?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I do",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I do not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What toy do you like?",
+            "answerCategory": "toy",
+            "answerTemplate": "I like my {w}"
+          }
+        ]
+      }
+    },
+    "weather": {
+      "label": "Weather",
+      "vocab": "hot cold sunny rainy windy cloudy snow rain sun wind cloud rainbow sky today warm cool wet dry coat hat umbrella it is outside play",
+      "pictures": [
+        "hot",
+        "cold",
+        "rainy",
+        "windy",
+        "snow",
+        "rainbow"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Momo",
+          "intro": "Momo looks at the sky. Momo likes sunny days."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "It is sunny today"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "rainy"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "snow"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Is it hot today?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes it is",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No it is not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What is the weather like today?",
+            "answerCategory": "weather",
+            "answerTemplate": "It is {w}"
+          }
+        ]
+      }
+    },
+    "fruit": {
+      "label": "Fruit",
+      "vocab": "fruit fruits apple apples banana bananas grape grapes mango mangos lemon lemons strawberry strawberries orange pear sweet sour juicy red green yellow eat like small big one two",
+      "pictures": [
+        "apple",
+        "banana",
+        "grape",
+        "mango",
+        "lemon",
+        "strawberry"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Momo",
+          "intro": "Momo likes fruit. Momo eats one red apple."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "I like sweet fruit"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "grape"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "mango"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Do you like bananas?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I do",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I do not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What fruit do you like?",
+            "answerCategory": "fruit",
+            "answerTemplate": "I like {w}"
+          }
+        ]
+      }
+    },
+    "vegetables": {
+      "label": "Vegetables",
+      "vocab": "vegetable vegetables carrot carrots tomato tomatoes potato potatoes corn onion broccoli green red soup eat crunchy good food like big small",
+      "pictures": [
+        "carrot",
+        "tomato",
+        "potato",
+        "corn",
+        "onion",
+        "broccoli"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Bella",
+          "intro": "Bella is a friendly bunny. Bella likes vegetables."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "I eat a carrot"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "carrot"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "tomato"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Do you like soup?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I do",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I do not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What vegetable do you like?",
+            "answerCategory": "vegetable",
+            "answerTemplate": "I like {w}"
+          }
+        ]
+      }
+    },
+    "drinks": {
+      "label": "Drinks",
+      "vocab": "drink drinks water juice milk tea ice bottle cup cold hot sweet thirsty glass little more please like want",
+      "pictures": [
+        "water",
+        "juice",
+        "milk",
+        "tea",
+        "ice",
+        "bottle"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Pip",
+          "intro": "Pip is a small robot. Pip likes cold drinks."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "I want cold water"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "juice"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "tea"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Do you like milk?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I do",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I do not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What drink do you like?",
+            "answerCategory": "drink",
+            "answerTemplate": "I like {w}"
+          }
+        ]
+      }
+    },
+    "pets": {
+      "label": "Pets",
+      "vocab": "pet pets cat cats dog dogs fish rabbit rabbits bird birds hamster hamsters soft furry small cute feed play name? friend kind quiet",
+      "pictures": [
+        "cat",
+        "dog",
+        "fish",
+        "rabbit",
+        "bird",
+        "hamster"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Momo",
+          "intro": "Momo likes pets. Momo plays with a small cat."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "My pet is soft"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "hamster"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "rabbit"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Do you like cats?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I do",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I do not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What pet do you like?",
+            "answerCategory": "pet",
+            "answerTemplate": "I like a {w}"
+          }
+        ]
+      }
+    },
+    "sea": {
+      "label": "In the sea",
+      "vocab": "sea water fish whale whales dolphin dolphins crab crabs shark sharks turtle turtles octopus big blue deep swim swims fast slow wet",
+      "pictures": [
+        "whale",
+        "dolphin",
+        "crab",
+        "shark",
+        "turtle",
+        "octopus"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Pip",
+          "intro": "Pip looks at the big blue sea."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "The whale is big"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "dolphin"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "crab"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Can a fish swim?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes it can",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No it can not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What sea animal do you like?",
+            "answerCategory": "sea",
+            "answerTemplate": "I like a {w}"
+          }
+        ]
+      }
+    },
+    "birds": {
+      "label": "Birds",
+      "vocab": "bird birds owl owls parrot parrots penguin penguins eagle eagles swan swans chicken chickens wing wings fly flies sky tree egg eggs white black big small",
+      "pictures": [
+        "owl",
+        "parrot",
+        "penguin",
+        "eagle",
+        "swan",
+        "chicken"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Momo",
+          "intro": "Momo sees birds in the sky."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "The bird can fly"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "owl"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "penguin"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Can a bird fly?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes it can",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No it can not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What bird do you like?",
+            "answerCategory": "bird",
+            "answerTemplate": "I like a {w}"
+          }
+        ]
+      }
+    },
+    "bugs": {
+      "label": "Little bugs",
+      "vocab": "bug bugs bee bees ant ants butterfly butterflies ladybug ladybugs spider spiders snail snails little tiny slow fast fly flies walk grass leaf red black",
+      "pictures": [
+        "bee",
+        "ant",
+        "butterfly",
+        "ladybug",
+        "spider",
+        "snail"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Bella",
+          "intro": "Bella is a friendly bunny. Bella looks at little bugs."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "The bee is little"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "butterfly"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "ladybug"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Is a snail slow?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes it is",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No it is not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What bug do you like?",
+            "answerCategory": "bug",
+            "answerTemplate": "I like a {w}"
+          }
+        ]
+      }
+    },
+    "clothes": {
+      "label": "Clothes",
+      "vocab": "clothes hat hats shirt shirts shoes socks coat coats dress dresses warm cold new red blue put on wear wears big small nice",
+      "pictures": [
+        "hat",
+        "shirt",
+        "shoes",
+        "socks",
+        "coat",
+        "dress"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Pip",
+          "intro": "Pip is a small robot. Pip puts on warm clothes."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "I put on my hat"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "shoes"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "coat"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Is your hat red?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes it is",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No it is not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What clothes do you like?",
+            "answerCategory": "clothes",
+            "answerTemplate": "I like my {w}"
+          }
+        ]
+      }
+    },
+    "numbers": {
+      "label": "Numbers",
+      "vocab": "number numbers one two three four five six seven eight nine ten count counts many how much big small more less first next",
+      "pictures": [
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Momo",
+          "intro": "Momo can count. Momo likes numbers."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "I can count to five"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "three"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "five"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Can you count to ten?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I can",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I can not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What number do you like?",
+            "answerCategory": "number",
+            "answerTemplate": "I like {w}"
+          }
+        ]
+      }
+    },
+    "shapes": {
+      "label": "Shapes",
+      "vocab": "shape shapes circle circles square squares triangle triangles star stars heart hearts diamond diamonds round big small draw draws red blue yellow see same",
+      "pictures": [
+        "circle",
+        "square",
+        "triangle",
+        "star",
+        "heart",
+        "diamond"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Pip",
+          "intro": "Pip is a small robot. Pip can draw shapes."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "I see a big circle"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "square"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "triangle"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Is a star yellow?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes it is",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No it is not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What shape do you like?",
+            "answerCategory": "shape",
+            "answerTemplate": "I like a {w}"
+          }
+        ]
+      }
+    },
+    "garden": {
+      "label": "In the garden",
+      "vocab": "garden flower flowers tree trees leaf leaves seed seeds mushroom mushrooms cactus grass green water sun grow grows dig small tall pretty thing things",
+      "pictures": [
+        "flower",
+        "tree",
+        "leaf",
+        "seed",
+        "mushroom",
+        "cactus"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Bella",
+          "intro": "Bella is a friendly bunny. Bella plays in the garden."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "The flower is pretty"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "seed"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "mushroom"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Do you like flowers?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I do",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I do not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What garden thing do you like?",
+            "answerCategory": "garden",
+            "answerTemplate": "I like a {w}"
+          }
+        ]
+      }
+    },
+    "treats": {
+      "label": "Treats",
+      "vocab": "treat treats cake cakes cookie cookies icecream candy donut donuts chocolate sweet yummy party eat share one two small big happy",
+      "pictures": [
+        "cake",
+        "cookie",
+        "icecream",
+        "candy",
+        "donut",
+        "chocolate"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Momo",
+          "intro": "Momo likes sweet treats."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "The cake is yummy"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "cookie"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "donut"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Do you like chocolate?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I do",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I do not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What treat do you like?",
+            "answerCategory": "treat",
+            "answerTemplate": "I like {w}"
+          }
+        ]
+      }
+    },
+    "transport": {
+      "label": "Going places",
+      "vocab": "car cars bus buses train trains plane planes boat boats bike bikes fast slow big go goes ride rides road water sky red blue",
+      "pictures": [
+        "car",
+        "bus",
+        "train",
+        "plane",
+        "boat",
+        "bike"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Pip",
+          "intro": "Pip is a small robot. Pip likes a fast train."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "The train is fast"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "bus"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "plane"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Can you ride a bike?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I can",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I can not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What ride do you like?",
+            "answerCategory": "ride",
+            "answerTemplate": "I like a {w}"
+          }
+        ]
+      }
+    },
+    "jobs": {
+      "label": "Jobs",
+      "vocab": "job jobs doctor doctors chef chefs farmer farmers pilot pilots artist artists singer singers help helps work works kind busy good food plane farm song",
+      "pictures": [
+        "doctor",
+        "chef",
+        "farmer",
+        "pilot",
+        "artist",
+        "singer"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Momo",
+          "intro": "Momo likes jobs. Momo helps a kind chef."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "The chef works with food"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "doctor"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "pilot"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Do you like to help?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I do",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I do not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What job do you like?",
+            "answerCategory": "job",
+            "answerTemplate": "I like a {w}"
+          }
+        ]
+      }
+    },
+    "sports": {
+      "label": "Sports",
+      "vocab": "sport sports ball basketball tennis badminton skating swimming running run jump play plays fast fun team win water outside",
+      "pictures": [
+        "basketball",
+        "tennis",
+        "badminton",
+        "skating",
+        "swimming",
+        "running"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Bella",
+          "intro": "Bella is a friendly bunny. Bella likes to run and jump."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "I like to run fast"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "basketball"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "swimming"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Can you jump?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I can",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I can not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What sport do you like?",
+            "answerCategory": "sport",
+            "answerTemplate": "I like {w}"
+          }
+        ]
+      }
+    },
+    "music": {
+      "label": "Music",
+      "vocab": "music instrument instruments drum drums guitar guitars piano pianos violin violins trumpet trumpets bell bells song songs sing sings play plays loud quiet happy",
+      "pictures": [
+        "drum",
+        "guitar",
+        "piano",
+        "violin",
+        "trumpet",
+        "bell"
+      ],
+      "fallback": {
+        "story": {
+          "character": "Momo",
+          "intro": "Momo likes music. Momo can sing."
+        },
+        "items": [
+          {
+            "activityType": "listen_repeat",
+            "say": "I can play a drum"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "guitar"
+          },
+          {
+            "activityType": "name_picture",
+            "pictureKey": "piano"
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "Do you like songs?",
+            "acceptedAnswers": [
+              {
+                "text": "Yes I do",
+                "targetWords": [
+                  "yes"
+                ]
+              },
+              {
+                "text": "No I do not",
+                "targetWords": [
+                  "no"
+                ]
+              }
+            ]
+          },
+          {
+            "activityType": "answer_question",
+            "prompt": "What instrument do you like?",
+            "answerCategory": "instrument",
+            "answerTemplate": "I like a {w}"
+          }
+        ]
+      }
+    }
+  },
+  "groups": {
+    "world": {
+      "label": "Around me",
+      "topics": [
+        "colors",
+        "shapes",
+        "numbers",
+        "clothes",
+        "toys",
+        "body"
+      ]
+    },
+    "food": {
+      "label": "Yummy things",
+      "topics": [
+        "food",
+        "fruit",
+        "vegetables",
+        "drinks",
+        "treats"
+      ]
+    },
+    "life": {
+      "label": "Animals and nature",
+      "topics": [
+        "animals",
+        "pets",
+        "sea",
+        "birds",
+        "bugs",
+        "garden",
+        "nature",
+        "weather"
+      ]
+    },
+    "play": {
+      "label": "Out and about",
+      "topics": [
+        "transport",
+        "jobs",
+        "sports",
+        "music",
+        "space"
+      ]
     }
   }
 }

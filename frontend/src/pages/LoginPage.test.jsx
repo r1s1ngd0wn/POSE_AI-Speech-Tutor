@@ -35,8 +35,8 @@ function renderLogin() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/onboarding" element={<h1>Onboarding destination</h1>} />
-          <Route path="/scenarios" element={<h1>Scenarios destination</h1>} />
+          <Route path="/tutor" element={<h1>Tutor destination</h1>} />
+          <Route path="/scenarios" element={<h1>Tutor destination</h1>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>,
@@ -79,26 +79,26 @@ test('Google sign-in initiation rejection is visible to the user', async () => {
   expect((await screen.findByRole('alert')).textContent).toContain('Unable to start Google sign-in');
 });
 
-test('SIGNED_IN callback authenticates the account request and sends a new profile to onboarding', async () => {
+test('SIGNED_IN callback authenticates the account request and sends a new profile to the tutor', async () => {
   renderLogin();
   await waitFor(() => expect(fake.getSession).toHaveBeenCalled());
   await act(async () => {
     fake.session = { access_token: 'google-callback-test-token' };
     fake.listener('SIGNED_IN', fake.session);
   });
-  await screen.findByRole('heading', { name: 'Onboarding destination' });
+  await screen.findByRole('heading', { name: 'Tutor destination' });
   expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/auth\/me$/), expect.objectContaining({
     headers: expect.objectContaining({ Authorization: 'Bearer google-callback-test-token' }),
   }));
 });
 
-test('a returning account restored on bootstrap navigates to scenarios', async () => {
+test('a returning account restored on bootstrap navigates to the tutor', async () => {
   fake.session = { access_token: 'returning-account-test-token' };
   fetch.mockResolvedValueOnce(new Response(JSON.stringify({
     user: { id: 'returning-user', profile: { onboardingComplete: true } },
   })));
   renderLogin();
-  await screen.findByRole('heading', { name: 'Scenarios destination' });
+  await screen.findByRole('heading', { name: 'Tutor destination' });
 });
 
 test('a failed OAuth callback displays a generic message without the raw provider error', async () => {
@@ -134,6 +134,6 @@ test('a fresh sign-in recovers after a callback failure', async () => {
     fake.session = { access_token: 'recovered-session-token' };
     fake.listener('SIGNED_IN', fake.session);
   });
-  await screen.findByRole('heading', { name: 'Onboarding destination' });
+  await screen.findByRole('heading', { name: 'Tutor destination' });
   expect(screen.queryByRole('alert')).toBe(null);
 });

@@ -110,12 +110,17 @@ async function transcribeGroq(cfg, audio, mime, name) {
   form.append("language", "en");
   form.append("response_format", "verbose_json");
   form.append("temperature", "0");
+  // Word timings are what makes a pause inside a sentence measurable (free talk's fluency measures).
+  form.append("timestamp_granularities[]", "segment");
+  form.append("timestamp_granularities[]", "word");
   const res = await send(GROQ_URL, { method: "POST", headers: { Authorization: `Bearer ${cfg.key}` }, body: form });
   return {
     res,
     read: (data) => {
       const proxy = meanLogprobConfidence(data?.segments);
-      return { text: data?.text, confidence: env("TUTOR_STT_USE_LOGPROB") === "true" ? proxy : null, confidenceProxy: proxy, words: null, durationSeconds: data?.duration };
+      // Whisper names the field "word"; xAI names it "text". Both are normalised by the caller.
+      const words = Array.isArray(data?.words) ? data.words.map((w) => ({ text: w?.word ?? w?.text, start: w?.start, end: w?.end })) : null;
+      return { text: data?.text, confidence: env("TUTOR_STT_USE_LOGPROB") === "true" ? proxy : null, confidenceProxy: proxy, words, durationSeconds: data?.duration };
     },
   };
 }

@@ -1,13 +1,17 @@
 // LLM access for the tutor. Kept apart from llmService/llmProviders (the InterviewAI providers) so
 // changing it cannot affect interview code. Both providers speak the OpenAI chat API.
 //
-//   TUTOR_LLM_PROVIDER     "openrouter" or "local". Nothing is used unless this is set, so a
+//   TUTOR_LLM_PROVIDER     "openrouter", "gemini" or "local". Nothing is used unless this is set, so a
 //                          developer's InterviewAI settings never switch the tutor on by accident.
 //
 //   openrouter:
 //     OPENROUTER_API_KEY   sent only in the Authorization header, never logged
 //     OPENROUTER_MODEL     pin one exact model id (no automatic model routing)
 //     OPENROUTER_ZDR       "true" asks OpenRouter to route only to zero-data-retention endpoints
+//   gemini (Google AI Studio key, through Google's OpenAI-compatible endpoint):
+//     GEMINI_API_KEY       sent only in the Authorization header, never logged. Use a project with
+//                          billing on: on the paid tier Google does not use prompts to improve its products.
+//     GEMINI_MODEL         exact model id, for example gemini-3.8-flash
 //   local (LM Studio, Ollama, llama.cpp; no account, no cost, nothing leaves the machine):
 //     LOCAL_LLM_URL        default http://localhost:1234/v1
 //     LOCAL_LLM_MODEL      the loaded model's id; if empty the first loaded model is used
@@ -22,6 +26,13 @@
 const { trackAiRequest } = require("./aiTelemetry");
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1";
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
+
+// People often paste the name shown in AI Studio ("Gemini 3.6 Flash") instead of the id
+// ("gemini-3.6-flash"). Turn the display name into the id so both work.
+function geminiModelId(value) {
+  return String(value).trim().replace(/^models\//i, "").toLowerCase().replace(/\s+/g, "-");
+}
 const DEFAULT_LOCAL_URL = "http://localhost:1234/v1";
 
 class TutorLlmError extends Error {
@@ -39,6 +50,9 @@ const chosen = () => env("TUTOR_LLM_PROVIDER").toLowerCase();
 function config() {
   if (chosen() === "openrouter" && env("OPENROUTER_API_KEY") && env("OPENROUTER_MODEL")) {
     return { provider: "openrouter", baseUrl: OPENROUTER_URL, model: env("OPENROUTER_MODEL"), apiKey: env("OPENROUTER_API_KEY"), timeoutMs: 20000 };
+  }
+  if (chosen() === "gemini" && env("GEMINI_API_KEY") && env("GEMINI_MODEL")) {
+    return { provider: "gemini", baseUrl: GEMINI_URL, model: geminiModelId(env("GEMINI_MODEL")), apiKey: env("GEMINI_API_KEY"), timeoutMs: 20000 };
   }
   if (chosen() === "local") {
     return { provider: "local", baseUrl: (env("LOCAL_LLM_URL") || DEFAULT_LOCAL_URL).replace(/\/+$/, ""), model: env("LOCAL_LLM_MODEL"), apiKey: env("LOCAL_LLM_API_KEY"), timeoutMs: 90000 };
@@ -89,10 +103,10 @@ const authHeader = (cfg) => (cfg.apiKey ? { Authorization: `Bearer ${cfg.apiKey}
 
 // complete({ system, user, promptName, promptVersion, temperature, maxTokens, json, signal })
 //   -> { text, model, usage }
-async function complete({ system, user, promptName, promptVersion, temperature = 0.7, maxTokens, json = true, signal } = {}) {
+async function complete({ system, user, promptName, promptVersion, temperature = 0.7, maxTokens, json = true, signal, timeoutMs: wantedTimeout } = {}) {
   const cfg = config();
   if (!cfg) throw new TutorLlmError("the tutor LLM is not configured", { code: "not_configured" });
-  const timeoutMs = Number(env("TUTOR_LLM_TIMEOUT_MS")) || cfg.timeoutMs;
+  const timeoutMs = wantedTimeout || Number(env("TUTOR_LLM_TIMEOUT_MS")) || cfg.timeoutMs;
   const model = cfg.provider === "local" ? await localModel(cfg, timeoutMs, signal) : cfg.model;
   const meta = { capability: "lesson", provider: cfg.provider, model, operation: json ? "json" : "text", prompt_name: promptName, prompt_version: promptVersion, signal };
 
@@ -115,7 +129,11 @@ async function complete({ system, user, promptName, promptVersion, temperature =
     const { response, data } = await request({ url: `${cfg.baseUrl}/chat/completions`, headers, body, timeoutMs, signal });
     note({ usage: data?.usage, provider_status: response.status });
     if (data?.model) note({ model: data.model });
-    if (!response.ok) throw new TutorLlmError(`the LLM server returned ${response.status}`, { status: response.status });
+    if (!response.ok) {
+      const detail = Array.isArray(data) ? data[0]?.error?.message : data?.error?.message;
+      // The provider's error text stays off the message (it may echo input); only development logs read it.
+      throw Object.assign(new TutorLlmError(`the LLM server returned ${response.status}`, { status: response.status }), { upstreamDetail: detail ? String(detail).slice(0, 200) : undefined });
+    }
     const text = String(data?.choices?.[0]?.message?.content ?? "").trim();
     if (!text) throw new TutorLlmError("the model returned an empty answer", { status: response.status, code: "empty_response" });
     return { text, model: data.model || model, usage: data.usage, finishReason: data?.choices?.[0]?.finish_reason ?? null };

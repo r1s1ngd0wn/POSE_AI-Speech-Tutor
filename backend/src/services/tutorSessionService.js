@@ -15,6 +15,7 @@ const progressService = require("./tutorProgressService");
 const reportService = require("./tutorReportService");
 const privacyService = require("./tutorPrivacyService");
 const reviewService = require("./tutorReviewService");
+const chatSessions = require("./tutorChatSessionService");
 const { scrubContactDetails } = require("../utils/scrub");
 const speechService = require("./tutorSpeechService");
 const { scoreAttempt, rubricVersion } = require("./tutorScoringService");
@@ -91,18 +92,23 @@ async function getOwnedChild(parentId, childId) {
   return child;
 }
 
-// Deleting a profile deletes everything stored about that child's practice.
+// Deleting a profile deletes everything stored about that child's practice, in one transaction: either
+// every row goes or none does, so a failure half way never leaves sessions without their profile.
 async function deleteChild(parentId, childId) {
-  await getOwnedChild(parentId, childId);
-  const sessions = await store.tutorSessions.valuesWhere("childId", childId);
-  for (const session of sessions) {
-    await reviewService.deleteForSession(session.id);
-    await store.tutorSessions.delete(session.id);
-  }
-  await store.tutorChildren.delete(childId);
-  await progressService.deleteProgress(childId);
-  await reportService.deleteReport(childId);
-  return { deleted: true, sessionsDeleted: sessions.length };
+  return store.transaction(async () => {
+    await store.lock(`tutor_child:${childId}`);
+    await getOwnedChild(parentId, childId);
+    const sessions = await store.tutorSessions.valuesWhere("childId", childId);
+    for (const session of sessions) {
+      await reviewService.deleteForSession(session.id);
+      await store.tutorSessions.delete(session.id);
+    }
+    const chatsDeleted = await chatSessions.deleteForChild(childId);
+    await store.tutorChildren.delete(childId);
+    await progressService.deleteProgress(childId);
+    await reportService.deleteReport(childId);
+    return { deleted: true, sessionsDeleted: sessions.length, chatsDeleted };
+  });
 }
 
 // --- public views (never include the answer key) -----------------------------------------------
@@ -170,7 +176,8 @@ async function minutesPractisedToday(childId, now = new Date().toISOString()) {
 async function assertUnderDailyLimit(parentId, childId) {
   const { dailyLimitMinutes } = await privacyService.getParent(parentId);
   if (!dailyLimitMinutes) return;
-  if ((await minutesPractisedToday(childId)) >= dailyLimitMinutes) {
+  // Free talk is practice time too, so it uses up the same allowance as a lesson.
+  if ((await minutesPractisedToday(childId)) + (await chatSessions.minutesToday(childId)) >= dailyLimitMinutes) {
     throw httpError(403, "Today's practice time is used up. Come back tomorrow!", "DAILY_LIMIT_REACHED");
   }
 }
@@ -260,37 +267,19 @@ function revealFor(item) {
   return item.answerCategory ? null : item.acceptedAnswers[0]?.text ?? null;
 }
 
-async function submitAttempt(parentId, sessionId, { itemId, response } = {}) {
-  const session = await getOwnedSession(parentId, sessionId);
-  if (session.status !== "active") throw httpError(409, "This session is finished.");
-  const item = session.items[session.currentIndex];
-  if (!item || item.id !== itemId) throw httpError(409, "That is not the current activity.");
+// An optional attempt id from the browser (body attemptId or the Idempotency-Key header). Sending the same
+// id again, for example after the network dropped before the answer arrived, returns the stored outcome of
+// that attempt instead of a 409, and never counts the stars twice.
+const ATTEMPT_ID = /^[A-Za-z0-9_.:-]{8,100}$/;
+function cleanAttemptId(value) {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string" || !ATTEMPT_ID.test(value)) throw httpError(400, "attemptId must be 8 to 100 letters, digits or - _ . :");
+  return value;
+}
 
-  const clean = cleanResponse(response, item);
-  const result = scoreAttempt(item, clean, { ageBand: session.ageBand });
-  session.attempts.push({ itemId: item.id, at: new Date().toISOString(), source: item.source, response: clean, result });
-  session.currentIndex += 1;
-  if (session.currentIndex >= session.items.length) {
-    session.status = "completed";
-    session.endedAt = new Date().toISOString();
-  }
-  await store.tutorSessions.set(session.id, session);
-
-  // Word progress updates after every scored attempt; rewards and the level are settled when the lesson is completed.
-  const at = session.attempts[session.attempts.length - 1].at;
-  let progress = progressService.applyAttempt(await progressService.getProgress(session.childId), { item, result, mode: clean.mode, at });
-  let rewards = null;
-  if (session.status === "completed") {
-    const done = progressService.completeSession(progress, session, at);
-    progress = done.progress;
-    rewards = {
-      newStickers: done.newStickers.map((id) => ({ id, label: progressService.rules.stickers[id] })),
-      streak: progress.streak.current,
-      level: progress.level,
-    };
-  }
-  await progressService.saveProgress(progress);
-
+function attemptOutcome(session, attempt, { replayed = false } = {}) {
+  const item = session.items.find((i) => i.id === attempt.itemId);
+  const result = attempt.result;
   const stars = result.completed ? result.stars : null;
   return {
     result: {
@@ -300,10 +289,69 @@ async function submitAttempt(parentId, sessionId, { itemId, response } = {}) {
     },
     feedback: MESSAGES[stars ?? "abandoned"],
     reveal: revealFor(item),
-    done: session.status === "completed",
-    rewards,
+    done: attempt.done ?? false,
+    rewards: attempt.rewards ?? null,
     session: publicSession(session),
+    ...(replayed ? { replayed: true } : {}),
   };
+}
+
+// The attempt already stored under this id, if any. Reusing an id for another activity is refused.
+function findReplay(session, attemptId, itemId) {
+  if (!attemptId) return null;
+  const earlier = session.attempts.find((a) => a.attemptId === attemptId);
+  if (earlier && earlier.itemId !== itemId) throw httpError(409, "That attemptId was already used for another activity.");
+  return earlier ?? null;
+}
+
+// Reads the session, scores the answer and saves the session and the child's progress in one transaction,
+// holding a lock on the child, so two requests for the same session (a double tap, a retry) cannot both
+// add stars.
+async function submitAttempt(parentId, sessionId, { itemId, response, attemptId } = {}) {
+  const key = cleanAttemptId(attemptId);
+  const owned = await getOwnedSession(parentId, sessionId);
+  return store.transaction(async () => {
+    await store.lock(`tutor_child:${owned.childId}`);
+    const session = await getOwnedSession(parentId, sessionId);
+    const earlier = findReplay(session, key, itemId);
+    if (earlier) return attemptOutcome(session, earlier, { replayed: true });
+
+    if (session.status !== "active") throw httpError(409, "This session is finished.");
+    const item = session.items[session.currentIndex];
+    if (!item || item.id !== itemId) throw httpError(409, "That is not the current activity.");
+
+    const clean = cleanResponse(response, item);
+    const result = scoreAttempt(item, clean, { ageBand: session.ageBand });
+    const attempt = { itemId: item.id, at: new Date().toISOString(), source: item.source, response: clean, result };
+    if (key) attempt.attemptId = key;
+    session.attempts.push(attempt);
+    session.currentIndex += 1;
+    if (session.currentIndex >= session.items.length) {
+      session.status = "completed";
+      session.endedAt = new Date().toISOString();
+    }
+
+    // Word progress updates after every scored attempt; rewards and the level are settled when the lesson is completed.
+    let progress = progressService.applyAttempt(await progressService.getProgress(session.childId), { item, result, mode: clean.mode, at: attempt.at });
+    let rewards = null;
+    if (session.status === "completed") {
+      const done = progressService.completeSession(progress, session, attempt.at);
+      progress = done.progress;
+      rewards = {
+        newStickers: done.newStickers.map((id) => ({ id, label: progressService.rules.stickers[id] })),
+        newCostumes: done.newCostumes.map((id) => ({ id, label: progressService.rules.costumes[id].label })),
+        streak: progress.streak.current,
+        level: progress.level,
+      };
+    }
+    // Kept with the attempt so a retry with the same attemptId gets the same answer.
+    attempt.done = session.status === "completed";
+    attempt.rewards = rewards;
+
+    await store.tutorSessions.set(session.id, session);
+    await progressService.saveProgress(progress);
+    return attemptOutcome(session, attempt);
+  });
 }
 
 async function getChildProgress(parentId, childId) {
@@ -340,13 +388,18 @@ async function speechLine(parentId, sessionId, { line, itemId, stars } = {}) {
 // A spoken answer: check it is the right activity first (so audio is not sent to the speech service for a
 // request that would be refused), turn the audio into text, then score it like any other attempt. The audio
 // is held in memory for this request only and is never stored.
-async function submitSpeechAttempt(parentId, sessionId, { itemId, audio, mime, firstAttemptMs, attemptCount, hintUsed } = {}, deps = {}) {
+async function submitSpeechAttempt(parentId, sessionId, { itemId, audio, mime, firstAttemptMs, attemptCount, hintUsed, attemptId } = {}, deps = {}) {
   const session = await getOwnedSession(parentId, sessionId);
+  // A retry of a recording that was already scored: answer from the stored attempt, without sending the
+  // audio to the speech service again.
+  const earlier = findReplay(session, cleanAttemptId(attemptId), itemId);
+  if (earlier) return { ...attemptOutcome(session, earlier, { replayed: true }), heard: earlier.response.transcript ?? "" };
   if (session.status !== "active") throw httpError(409, "This session is finished.");
   if (session.items[session.currentIndex]?.id !== itemId) throw httpError(409, "That is not the current activity.");
   const heard = await (deps.transcribe ?? speechService.transcribe)(audio, mime);
   const result = await submitAttempt(parentId, sessionId, {
     itemId,
+    attemptId,
     response: { mode: "speech", transcript: heard.transcript, confidence: heard.confidence ?? undefined, firstAttemptMs, attemptCount, hintUsed },
   });
   return { ...result, heard: scrubContactDetails(heard.transcript) };
@@ -361,6 +414,20 @@ async function finishSession(parentId, sessionId) {
     await store.tutorSessions.set(session.id, session);
   }
   return publicSession(session);
+}
+
+// What Momo wears. The child chooses it, so no PIN: it decides a picture, nothing about their progress.
+async function wearCostume(parentId, childId, costumeId) {
+  const child = await getOwnedChild(parentId, childId);
+  const worn = await progressService.wearCostume(child.id, costumeId === null ? null : String(costumeId));
+  if (worn === null && costumeId !== null) throw httpError(403, "That costume is not unlocked yet.", "COSTUME_LOCKED");
+  return { costume: worn };
+}
+
+// The child's own view of the wardrobe: what is unlocked, what is worn, and how to earn the rest.
+async function getWardrobe(childId) {
+  const view = progressService.viewOf(await progressService.getProgress(childId));
+  return { costume: view.costume, unlocked: view.costumes, locked: view.costumesLocked };
 }
 
 // A parent's copy of everything stored about one child (FR-17). The answer key is left out: it is not
@@ -384,6 +451,7 @@ async function exportChildData(parentId, childId) {
         };
       }),
     })),
+    freeTalk: await chatSessions.exportForChild(child.id),
     report: report ? { generatedAt: report.generatedAt, narrative: report.narrative, disclaimer: report.disclaimer } : null,
   };
 }
@@ -391,15 +459,18 @@ async function exportChildData(parentId, childId) {
 // Deletes everything the tutor stores for this parent: profiles, sessions, progress, reports, teacher
 // judgments about their children's attempts, and the privacy settings including the PIN.
 async function deleteAllData(parentId) {
-  const children = await listChildren(parentId);
-  let sessionsDeleted = 0;
-  for (const child of children) sessionsDeleted += (await deleteChild(parentId, child.id)).sessionsDeleted;
-  await privacyService.deleteParent(parentId);
-  return { deleted: true, children: children.length, sessionsDeleted };
+  return store.transaction(async () => {
+    await store.lock(`tutor_parent:${parentId}`);
+    const children = await listChildren(parentId);
+    let sessionsDeleted = 0;
+    for (const child of children) sessionsDeleted += (await deleteChild(parentId, child.id)).sessionsDeleted;
+    await privacyService.deleteParent(parentId);
+    return { deleted: true, children: children.length, sessionsDeleted };
+  });
 }
 
 module.exports = {
-  createChild, updateChild, listChildren, getOwnedChild, deleteChild, exportChildData, deleteAllData, minutesPractisedToday,
+  createChild, updateChild, listChildren, getOwnedChild, deleteChild, exportChildData, deleteAllData, minutesPractisedToday, wearCostume, getWardrobe,
   startSession, getSession, submitAttempt, submitSpeechAttempt, speechLine, finishSession, getChildProgress,
   MAX_CHILDREN,
 };

@@ -140,7 +140,7 @@ test("one parent cannot see or change another parent's children or sessions", as
 test("deleting a child profile deletes their sessions", async () => {
   const parent = await newParent();
   const { child, session } = await startAnimals(parent.id);
-  assert.deepEqual(await tutor.deleteChild(parent.id, child.id), { deleted: true, sessionsDeleted: 1 });
+  assert.deepEqual(await tutor.deleteChild(parent.id, child.id), { deleted: true, sessionsDeleted: 1, chatsDeleted: 0 });
   assert.equal(await store.tutorSessions.get(session.id), undefined);
   assert.equal((await tutor.listChildren(parent.id)).length, 0);
 });
@@ -174,7 +174,8 @@ test("HTTP: consent, PIN, then a parent creates a child, plays a lesson and ends
   const token = registered.data.token;
 
   const topics = await call("/tutor/topics", "GET", undefined, token);
-  assert.deepEqual(topics.data.topics.map((x) => x.id).sort(), ["animals", "colors", "food", "nature", "space"]);
+  assert.equal(topics.data.topics.length, 24);
+  assert.ok(topics.data.topics.every((x) => x.id && x.label), "every topic has an id and a label");
 
   // Nothing can be created before consent and a PIN.
   const early = await call("/tutor/children", "POST", { nickname: "Lily", age: 6 }, token);

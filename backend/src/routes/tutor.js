@@ -8,11 +8,25 @@ const reportService = require("../services/tutorReportService");
 const privacy = require("../services/tutorPrivacyService");
 const review = require("../services/tutorReviewService");
 const speech = require("../services/tutorSpeechService");
+const chat = require("../services/tutorChatService");
+const chatSessions = require("../services/tutorChatSessionService");
 const { httpError } = require("../utils/httpError");
 const topics = require("../data/tutorTopics.json").topics;
+const topicGroups = require("../data/tutorTopics.json").groups ?? {};
 
 const router = express.Router();
 router.use(requireAuth);
+
+// The spoken-turn route carries the few recent turns as JSON in the query, because its body is audio.
+function parseHistory(raw) {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 const handle = (fn) => async (req, res, next) => {
   try {
@@ -50,9 +64,16 @@ const reportLimit = rateLimit({ windowMs: 60 * 1000, max: 5 });
 const pinLimit = rateLimit({ windowMs: 60 * 1000, max: 20 });
 const audioLimit = rateLimit({ windowMs: 60 * 1000, max: 60 });
 const voiceLimit = rateLimit({ windowMs: 60 * 1000, max: 120 });
+const chatLimit = rateLimit({ windowMs: 60 * 1000, max: 30 });
 
+// The topics, and the groups the child's screen shows them in. A topic missing from every group would
+// disappear from that screen, so anything ungrouped is listed last under "More".
 router.get("/topics", (req, res) => {
-  res.json({ topics: lessons.topicIds.map((id) => ({ id, label: topics[id].label })) });
+  const list = lessons.topicIds.map((id) => ({ id, label: topics[id].label }));
+  const groups = Object.entries(topicGroups).map(([id, g]) => ({ id, label: g.label, topics: g.topics.filter((t) => topics[t]) }));
+  const grouped = new Set(groups.flatMap((g) => g.topics));
+  const rest = list.filter((t) => !grouped.has(t.id)).map((t) => t.id);
+  res.json({ topics: list, groups: rest.length ? [...groups, { id: "more", label: "More", topics: rest }] : groups });
 });
 
 // --- consent, PIN, privacy settings ---------------------------------------------------------------
@@ -135,11 +156,103 @@ router.get("/sessions/:id", handle(async (req, res) => {
 }));
 
 router.post("/sessions/:id/attempts", handle(async (req, res) => {
-  res.json(await tutor.submitAttempt(req.user.id, req.params.id, req.body));
+  // attemptId (body) or the Idempotency-Key header: a retry with the same value returns the stored outcome.
+  res.json(await tutor.submitAttempt(req.user.id, req.params.id, { ...req.body, attemptId: req.body?.attemptId ?? req.get("Idempotency-Key") }));
 }));
 
 router.post("/sessions/:id/finish", handle(async (req, res) => {
   res.json({ session: await tutor.finishSession(req.user.id, req.params.id) });
+}));
+
+// What Momo wears, and what the child has unlocked. The child plays with this, so no PIN is needed;
+// it changes a picture and nothing that is scored.
+router.put("/children/:id/costume", consented, handle(async (req, res) => {
+  res.json(await tutor.wearCostume(req.user.id, req.params.id, req.body?.costume ?? null));
+}));
+
+router.get("/children/:id/wardrobe", consented, handle(async (req, res) => {
+  const child = await tutor.getOwnedChild(req.user.id, req.params.id);
+  res.json(await tutor.getWardrobe(child.id));
+}));
+
+// --- free talk with Momo (the child plays; no PIN, consent required) -------------------------------
+
+// Every child message and every model reply passes the word and personal-detail filter in
+// tutorChatService. The conversation is stored for the parent to read back (tutorChatSessionService),
+// except the wording of a turn the filter blocked, which is never written down.
+router.post("/chat/sessions", consented, chatLimit, handle(async (req, res) => {
+  const child = await tutor.getOwnedChild(req.user.id, req.body?.childId);
+  res.json(await chatSessions.start(child));
+}));
+
+router.post("/chat", consented, chatLimit, handle(async (req, res) => {
+  const child = await tutor.getOwnedChild(req.user.id, req.body?.childId);
+  // chatId is optional: without it the exchange is answered but not stored (the child is just trying it out).
+  const open = req.body?.chatId ? await chatSessions.openChat(req.user.id, child, req.body.chatId) : null;
+  const answer = await chat.reply({ child, message: req.body?.message, history: req.body?.history });
+  if (open && req.body?.message) {
+    await chatSessions.appendTurns(open.id, {
+      childTurn: {
+        text: req.body.message, source: req.body?.source === "voice" ? "voice" : "text",
+        blocked: answer.flagged ?? null, thinkMs: Number(req.body?.thinkMs) || undefined,
+      },
+      momoReply: answer.reply,
+    });
+  }
+  res.json({ ...answer, chatId: open?.id ?? null });
+}));
+
+// A spoken free-talk turn: the body is the recording, and the server transcribes it, so the measures
+// are built from word timings the browser cannot provide. The audio is not stored.
+router.post("/chat/audio", consented, audioLimit,
+  express.raw({ type: "audio/*", limit: speech.MAX_AUDIO_BYTES }),
+  handle(async (req, res) => {
+    if (!req.is("audio/*") || !Buffer.isBuffer(req.body)) throw httpError(415, "Send the recording as audio.", "AUDIO_FORMAT");
+    const child = await tutor.getOwnedChild(req.user.id, req.query.childId);
+    const open = req.query.chatId ? await chatSessions.openChat(req.user.id, child, req.query.chatId) : null;
+
+    let heard;
+    try {
+      heard = await speech.transcribe(req.body, req.get("content-type"));
+    } catch (error) {
+      // Silence is not a failure here: Momo asks again, and the empty turn is counted.
+      if (error.code !== "NO_SPEECH_DETECTED") throw error;
+      if (open) await chatSessions.appendTurns(open.id, { childTurn: { text: "", source: "voice", speakingMs: Number(req.query.speakingMs) || undefined } });
+      return res.json({ heard: "", silent: true, chatId: open?.id ?? null });
+    }
+
+    const answer = await chat.reply({ child, message: heard.transcript, history: parseHistory(req.query.history) });
+    if (open) {
+      await chatSessions.appendTurns(open.id, {
+        childTurn: {
+          text: heard.transcript, source: "voice", blocked: answer.flagged ?? null,
+          speakingMs: heard.durationMs ?? (Number(req.query.speakingMs) || undefined),
+          thinkMs: Number(req.query.thinkMs) || undefined,
+          words: heard.words ?? undefined,
+        },
+        momoReply: answer.reply,
+      });
+    }
+    res.json({ ...answer, heard: answer.flagged ? "" : heard.transcript, chatId: open?.id ?? null });
+  }));
+
+router.post("/chat/sessions/:id/finish", consented, chatLimit, handle(async (req, res) => {
+  res.json(await chatSessions.finish(req.user.id, req.params.id));
+}));
+
+// --- free talk, for the parent (PIN required) ---------------------------------------------------
+
+router.get("/children/:id/chats", pinned, handle(async (req, res) => {
+  const child = await tutor.getOwnedChild(req.user.id, req.params.id);
+  res.json(await chatSessions.listChats(req.user.id, child.id));
+}));
+
+router.get("/chats/:id", pinned, handle(async (req, res) => {
+  res.json(await chatSessions.getChat(req.user.id, req.params.id));
+}));
+
+router.delete("/chats/:id", pinned, handle(async (req, res) => {
+  res.json(await chatSessions.deleteChat(req.user.id, req.params.id));
 }));
 
 // --- speech --------------------------------------------------------------------------------------
@@ -157,6 +270,7 @@ router.post("/sessions/:id/attempts/audio", consented, audioLimit,
     res.json(await tutor.submitSpeechAttempt(req.user.id, req.params.id, {
       itemId: req.query.itemId, audio: req.body, mime: req.get("content-type"),
       firstAttemptMs: number(req.query.firstAttemptMs), attemptCount: number(req.query.attemptCount), hintUsed: req.query.hintUsed === "true",
+      attemptId: req.query.attemptId ?? req.get("Idempotency-Key"),
     }));
   }));
 

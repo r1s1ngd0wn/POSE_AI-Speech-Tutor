@@ -3,9 +3,9 @@ import { supabase, previewAuth } from './supabase.js';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 export const AUTH_EXPIRED_EVENT = "interviewai:auth-expired";
 
-function signalAuthEnded(code) {
+function signalAuthEnded(code, message) {
   setToken(null);
-  window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT, { detail: { code } }));
+  window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT, { detail: { code, message, status: 401 } }));
 }
 
 export async function getToken() {
@@ -20,10 +20,10 @@ export function setToken(token) {
   else localStorage.removeItem(TOKEN_KEY);
 }
 
-async function request(path, { method = "GET", body, auth = true } = {}) {
+export async function request(path, { method = "GET", body, auth = true, headers: extraHeaders = {}, raw = false } = {}) {
   // Files and recordings are sent as they are; the browser sets their content type.
   const isFormData = body instanceof FormData || (typeof Blob !== "undefined" && body instanceof Blob);
-  const headers = isFormData ? {} : { "Content-Type": "application/json" };
+  const headers = { ...(isFormData ? {} : { "Content-Type": "application/json" }), ...extraHeaders };
   if (auth) {
     const token = await getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -36,10 +36,11 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
   });
 
   if (res.status === 204) return null;
+  if (raw && res.ok) return res;
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (auth && (res.status === 401 || data.code === 'ACCOUNT_INACTIVE')) signalAuthEnded(data.code);
+    if (auth && (res.status === 401 || data.code === 'ACCOUNT_INACTIVE')) signalAuthEnded(data.code, data.error);
     const error = new Error(data.error || `request failed (${res.status})`);
     error.code = data.code;
     throw error;
@@ -57,7 +58,7 @@ async function streamRequest(path, message, onEvent, signal) {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401 || data.code === 'ACCOUNT_INACTIVE') signalAuthEnded(data.code);
+    if (res.status === 401 || data.code === 'ACCOUNT_INACTIVE') signalAuthEnded(data.code, data.error);
     const error = new Error(data.error || `request failed (${res.status})`);
     error.code = data.code;
     throw error;
@@ -91,6 +92,9 @@ async function streamRequest(path, message, onEvent, signal) {
 }
 
 export const api = {
+  tutor: (path, { pinToken, ...options } = {}) => request(`/tutor${path}`, {
+    ...options, headers: pinToken ? { 'X-Parent-Pin-Token': pinToken } : {},
+  }),
   register: (payload) => request("/auth/register", { method: "POST", body: payload, auth: false }),
   login: (payload) => request("/auth/login", { method: "POST", body: payload, auth: false }),
   logout: () => request("/auth/logout", { method: "POST" }),

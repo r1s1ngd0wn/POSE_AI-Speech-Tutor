@@ -1,11 +1,25 @@
 {
   "version": "progress-1.0-provisional",
-  "note": "Provisional defaults for word mastery, difficulty levels, streaks and stickers. A teacher should review them before the pilot. Everything here is applied by code; the language model never decides mastery or levels.",
+  "note": "Provisional defaults for word mastery, difficulty levels, streaks and stickers. A teacher should review them before the pilot. Everything here is applied by code; the language model never decides mastery or levels. Costumes are unlocked by the same counters as the stickers; a costume is decoration only and changes no score.",
   "utcOffsetMinutes": 420,
-  "boxIntervalsDays": [0, 1, 3, 7, 14],
+  "boxIntervalsDays": [
+    0,
+    1,
+    3,
+    7,
+    14
+  ],
   "masteredBox": 4,
   "pictureSuccessMaxBox": 2,
-  "level": { "min": 1, "max": 3, "upAvgStars": 2.6, "upSessions": 3, "downAvgStars": 1.6, "downSessions": 2, "minScoredActivities": 3 },
+  "level": {
+    "min": 1,
+    "max": 3,
+    "upAvgStars": 2.6,
+    "upSessions": 3,
+    "downAvgStars": 1.6,
+    "downSessions": 2,
+    "minScoredActivities": 3
+  },
   "practiceWordsPerLesson": 5,
   "recentSessionsKept": 10,
   "stickers": {
@@ -19,6 +33,142 @@
     "explorer_colors": "Color explorer",
     "explorer_food": "Food explorer",
     "explorer_nature": "Nature explorer",
-    "explorer_space": "Space explorer"
+    "explorer_space": "Space explorer",
+    "explorer_body": "Body explorer",
+    "explorer_toys": "Toy explorer",
+    "explorer_weather": "Weather explorer",
+    "explorer_fruit": "Fruit explorer",
+    "explorer_vegetables": "Vegetables explorer",
+    "explorer_drinks": "Drinks explorer",
+    "explorer_pets": "Pets explorer",
+    "explorer_sea": "In the sea explorer",
+    "explorer_birds": "Birds explorer",
+    "explorer_bugs": "Little bugs explorer",
+    "explorer_clothes": "Clothes explorer",
+    "explorer_numbers": "Numbers explorer",
+    "explorer_shapes": "Shapes explorer",
+    "explorer_garden": "In the garden explorer",
+    "explorer_treats": "Treats explorer",
+    "explorer_transport": "Going places explorer",
+    "explorer_jobs": "Jobs explorer",
+    "explorer_sports": "Sports explorer",
+    "explorer_music": "Music explorer",
+    "words_25": "Twenty-five words learned",
+    "words_50": "Fifty words learned",
+    "streak_14": "Two weeks in a row",
+    "lessons_10": "Ten lessons done",
+    "lessons_25": "Twenty-five lessons done",
+    "chatter_5": "Five chats with Momo",
+    "chatter_20": "Twenty chats with Momo",
+    "stars_100": "One hundred stars",
+    "topics_10": "Ten topics tried",
+    "topics_all": "Every topic tried"
+  },
+  "costumes": {
+    "party_hat": {
+      "label": "Party hat",
+      "need": {
+        "sessionsCompleted": 1
+      },
+      "hint": "Finish your first lesson"
+    },
+    "scarf": {
+      "label": "Stripy scarf",
+      "need": {
+        "streak": 3
+      },
+      "hint": "Practise 3 days in a row"
+    },
+    "sunglasses": {
+      "label": "Cool sunglasses",
+      "need": {
+        "chatsCompleted": 3
+      },
+      "hint": "Talk with Momo 3 times"
+    },
+    "cape": {
+      "label": "Hero cape",
+      "need": {
+        "starsTotal": 30
+      },
+      "hint": "Earn 30 stars"
+    },
+    "crown": {
+      "label": "Word crown",
+      "need": {
+        "masteredWords": 10
+      },
+      "hint": "Learn 10 words well"
+    },
+    "wizard_hat": {
+      "label": "Wizard hat",
+      "need": {
+        "streak": 7
+      },
+      "hint": "Practise 7 days in a row"
+    },
+    "bow_tie": {
+      "label": "Smart bow tie",
+      "need": {
+        "topicsTried": 5
+      },
+      "hint": "Try 5 different topics"
+    },
+    "flower_crown": {
+      "label": "Flower crown",
+      "need": {
+        "topicsTried": 10
+      },
+      "hint": "Try 10 different topics"
+    },
+    "pirate_hat": {
+      "label": "Pirate hat",
+      "need": {
+        "sessionsCompleted": 10
+      },
+      "hint": "Finish 10 lessons"
+    },
+    "chef_hat": {
+      "label": "Chef hat",
+      "need": {
+        "sessionsCompleted": 25
+      },
+      "hint": "Finish 25 lessons"
+    },
+    "space_helmet": {
+      "label": "Space helmet",
+      "need": {
+        "starsTotal": 100
+      },
+      "hint": "Earn 100 stars"
+    },
+    "headphones_gold": {
+      "label": "Golden headphones",
+      "need": {
+        "chatsCompleted": 10
+      },
+      "hint": "Talk with Momo 10 times"
+    },
+    "winter_hat": {
+      "label": "Winter hat",
+      "need": {
+        "streak": 14
+      },
+      "hint": "Practise 14 days in a row"
+    },
+    "glasses": {
+      "label": "Reading glasses",
+      "need": {
+        "masteredWords": 25
+      },
+      "hint": "Learn 25 words well"
+    },
+    "star_wand": {
+      "label": "Star wand",
+      "need": {
+        "masteredWords": 50
+      },
+      "hint": "Learn 50 words well"
+    }
   }
 }

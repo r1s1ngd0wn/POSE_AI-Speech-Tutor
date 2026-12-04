@@ -136,6 +136,11 @@ each. `response` is one of:
 { "mode": "abandoned" }
 ```
 
+- **Retries.** Send an `attemptId` (8 to 100 characters: letters, digits, `- _ . :`) in the body, or the same value in
+  an `Idempotency-Key` header. Make a new one for each answer and reuse it only when resending that same answer (for
+  example after the network dropped). A resend returns the stored outcome with `"replayed": true` instead of `409`,
+  and stars and word progress are counted once. Reusing an id for a different activity is `409`. The audio route
+  takes it as `?attemptId=` or the header, and a resend is not sent to the speech service again.
 - Use `picture` when speech input fails or the microphone is unavailable. `choiceId` must be one of `current.choices`.
   If `current.choices` is `null` there is no picture fallback for that activity.
 - `confidence` and `wordConfidences` are optional (send what the speech service returns). `firstAttemptMs` is the

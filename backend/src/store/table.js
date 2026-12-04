@@ -1,4 +1,11 @@
-const { getPool } = require("../db/postgres");
+const { getServicePool } = require("../db/postgres");
+const context = require("../context/requestContext");
+
+// Inside store.transaction() every query goes to that transaction's connection; otherwise to the
+// backend's own pool. Never the `authenticated` role: these tables are backend-only (see migrations).
+function db() {
+  return context.getStore()?.storeTx ?? getServicePool();
+}
 
 class MemoryTable {
   constructor() { this.data = new Map(); }
@@ -32,12 +39,12 @@ class PostgresTable {
   }
 
   async get(key) {
-    const result = await getPool().query(`SELECT value FROM ${this.tableName} WHERE ${this.keyColumn} = $1`, [key]);
+    const result = await db().query(`SELECT value FROM ${this.tableName} WHERE ${this.keyColumn} = $1`, [key]);
     return result.rows[0]?.value;
   }
 
   async set(key, value) {
-    await getPool().query(
+    await db().query(
       `INSERT INTO ${this.tableName} (${this.keyColumn}, value) VALUES ($1, $2::jsonb)
        ON CONFLICT (${this.keyColumn}) DO UPDATE SET value = EXCLUDED.value`,
       [key, JSON.stringify(value)]
@@ -45,7 +52,7 @@ class PostgresTable {
   }
 
   async insertIfAbsent(key, value) {
-    const result = await getPool().query(
+    const result = await db().query(
       `INSERT INTO ${this.tableName} (${this.keyColumn}, value) VALUES ($1, $2::jsonb)
        ON CONFLICT (${this.keyColumn}) DO NOTHING`,
       [key, JSON.stringify(value)]
@@ -54,7 +61,7 @@ class PostgresTable {
   }
 
   async updateExisting(key, value) {
-    const result = await getPool().query(
+    const result = await db().query(
       `UPDATE ${this.tableName} SET value = $2::jsonb WHERE ${this.keyColumn} = $1`,
       [key, JSON.stringify(value)]
     );
@@ -62,28 +69,28 @@ class PostgresTable {
   }
 
   async has(key) {
-    const result = await getPool().query(`SELECT 1 FROM ${this.tableName} WHERE ${this.keyColumn} = $1`, [key]);
+    const result = await db().query(`SELECT 1 FROM ${this.tableName} WHERE ${this.keyColumn} = $1`, [key]);
     return result.rowCount > 0;
   }
 
   async delete(key) {
-    await getPool().query(`DELETE FROM ${this.tableName} WHERE ${this.keyColumn} = $1`, [key]);
+    await db().query(`DELETE FROM ${this.tableName} WHERE ${this.keyColumn} = $1`, [key]);
   }
 
   async values() {
-    const result = await getPool().query(`SELECT value FROM ${this.tableName}`);
+    const result = await db().query(`SELECT value FROM ${this.tableName}`);
     return result.rows.map((row) => row.value);
   }
 
   async valuesWhere(field, match) {
     if (!this.tableName.startsWith("tutor_")) throw new Error("valuesWhere is only available for tutor tables");
     if (!/^[A-Za-z]+$/.test(field)) throw new Error("invalid field name");
-    const result = await getPool().query(`SELECT value FROM ${this.tableName} WHERE value->>'${field}' = $1 ORDER BY value->>'createdAt' DESC`, [match]);
+    const result = await db().query(`SELECT value FROM ${this.tableName} WHERE value->>'${field}' = $1 ORDER BY value->>'createdAt' DESC`, [match]);
     return result.rows.map((row) => row.value);
   }
 
   async entries() {
-    const result = await getPool().query(`SELECT ${this.keyColumn} AS key, value FROM ${this.tableName}`);
+    const result = await db().query(`SELECT ${this.keyColumn} AS key, value FROM ${this.tableName}`);
     return result.rows.map((row) => [row.key, row.value]);
   }
 }
@@ -94,4 +101,4 @@ function table(tableName, keyColumn) {
     : new PostgresTable(tableName, keyColumn);
 }
 
-module.exports = { table };
+module.exports = { table, MemoryTable, PostgresTable };

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { AlertIcon } from "../components/icons.jsx";
-import HeroCarousel from "../components/HeroCarousel.jsx";
+import { previewAuth } from "../lib/supabase.js";
 import { usePageMeta } from "../hooks/usePageMeta.js";
 
 export default function LoginPage() {
@@ -18,13 +18,13 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (user) {
-      navigate(user.profile?.onboardingComplete ? "/scenarios" : "/onboarding", { replace: true });
+      navigate("/tutor", { replace: true });
     }
   }, [user, navigate]);
 
   usePageMeta({
     title: mode === "login" ? "Log in" : "Create account",
-    description: "Practice English job interviews with an AI simulator and get rubric-based feedback after each session.",
+    description: "Short English speaking lessons for children aged 6 to 10.",
   });
 
   async function handleSubmit(e) {
@@ -48,24 +48,24 @@ export default function LoginPage() {
   return (
     <div className="hero-split">
       <div className="hero-photo">
-        <HeroCarousel />
+        <div className="tutor-picture" style={{ padding: "4rem" }} aria-hidden="true">🦊 🐼 🌈</div>
         <div className="hero-scrim" aria-hidden="true" />
         <div className="hero-copy">
-          <h1>Practice until the interview feels routine.</h1>
+          <h1>A little English every day.</h1>
           <p>
-            Speak your answers to an AI interviewer bounded to a fixed scenario, then get
-            rubric-based feedback, not a free-form AI opinion.
+            Explore animals, colours and nature together in short lessons.
+            Earn stars after every activity.
           </p>
         </div>
       </div>
 
       <div className="hero-form-panel">
         <div className="form-card" style={{ width: "100%" }}>
-          <span className="eyebrow">InterviewAI</span>
+          <span className="eyebrow">Speaking Tutor</span>
           <h2>{mode === "login" ? "Welcome back" : "Create your account"}</h2>
           <p>
-            Practice English job interviews with an AI simulator and get rubric-based feedback
-            after each session.
+            Parents manage profiles and practise English
+            with their child every day.
           </p>
 
           {(error || authError) && (
@@ -84,11 +84,11 @@ export default function LoginPage() {
               </div>
             </div>
           )}
-          <button type="button" className="btn btn-secondary btn-block" disabled={submitting} onClick={async () => {
+          {!previewAuth && <button type="button" className="btn btn-secondary btn-block" disabled={submitting} onClick={async () => {
             setError(''); setSubmitting(true);
             try { await loginGoogle(); } catch (err) { setError(err.message); } finally { setSubmitting(false); }
-          }}>Đăng nhập với Google</button>
-          <p className="text-center">or use email</p>
+          }}>Continue with Google</button>}
+          <p className="text-center">Log in with a parent or teacher email</p>
           <form onSubmit={handleSubmit} noValidate>
             {mode === "register" && (
               <div className="field">

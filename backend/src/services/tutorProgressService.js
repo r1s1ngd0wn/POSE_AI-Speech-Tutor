@@ -36,9 +36,12 @@ function emptyProgress(childId) {
     level: 2,
     words: {},
     sessionsCompleted: 0,
+    chatsCompleted: 0,
     starsTotal: 0,
     streak: { current: 0, longest: 0, lastDay: null },
     stickers: [],
+    costumes: [],
+    costume: null,
     topicCounts: {},
     recentSessions: [],
     updatedAt: null,
@@ -110,6 +113,36 @@ function updateStreak(streak, at) {
   return { current, longest: Math.max(streak.longest, current), lastDay: today };
 }
 
+// Costumes Momo can wear. They are decoration: a costume changes no score, no level and no word, and
+// each one is unlocked by a counter the code already keeps, so unlocking can be reproduced.
+function costumeCounters(progress) {
+  return {
+    sessionsCompleted: progress.sessionsCompleted,
+    chatsCompleted: progress.chatsCompleted ?? 0,
+    starsTotal: progress.starsTotal,
+    streak: progress.streak.longest,
+    masteredWords: masteredCount(progress),
+    topicsTried: Object.keys(progress.topicCounts).length,
+  };
+}
+
+function awardCostumes(progress, at) {
+  const counters = costumeCounters(progress);
+  const owned = new Set(progress.costumes.map((c) => c.id));
+  const fresh = [];
+  for (const [id, costume] of Object.entries(rules.costumes ?? {})) {
+    if (owned.has(id)) continue;
+    const [counter, needed] = Object.entries(costume.need)[0];
+    if ((counters[counter] ?? 0) >= needed) {
+      progress.costumes.push({ id, label: costume.label, at });
+      fresh.push(id);
+    }
+  }
+  // The first costume is put on straight away, so a child sees what they won without hunting for it.
+  if (fresh.length && !progress.costume) progress.costume = fresh[0];
+  return fresh;
+}
+
 // Call once, when a lesson has been completed (every activity attempted).
 function completeSession(progress, session, at) {
   const next = structuredClone(progress);
@@ -142,9 +175,20 @@ function completeSession(progress, session, at) {
   if (mastered >= 10) award("words_10");
   if (next.streak.current >= 3) award("streak_3");
   if (next.streak.current >= 7) award("streak_7");
+  if (next.streak.current >= 14) award("streak_14");
+  if (mastered >= 25) award("words_25");
+  if (mastered >= 50) award("words_50");
+  if (next.sessionsCompleted >= 10) award("lessons_10");
+  if (next.sessionsCompleted >= 25) award("lessons_25");
+  if (next.starsTotal >= 100) award("stars_100");
+  const topicsTried = Object.keys(next.topicCounts).length;
+  if (topicsTried >= 10) award("topics_10");
+  if (topicsTried >= Object.keys(topicsData.topics).length) award("topics_all");
   if (next.topicCounts[session.topicId] === 1) award(`explorer_${session.topicId}`);
+  next.costumes ??= [];
+  const newCostumes = awardCostumes(next, at);
   next.updatedAt = at;
-  return { progress: next, newStickers };
+  return { progress: next, newStickers, newCostumes };
 }
 
 // --- reading the model -------------------------------------------------------------------------
@@ -166,9 +210,15 @@ function viewOf(progress, now = new Date().toISOString()) {
   return {
     level: progress.level,
     sessionsCompleted: progress.sessionsCompleted,
+    chatsCompleted: progress.chatsCompleted ?? 0,
     starsTotal: progress.starsTotal,
     streak: progress.streak.lastDay !== null && dayNumber(now) - progress.streak.lastDay > 1 ? { ...progress.streak, current: 0 } : progress.streak,
     stickers: progress.stickers,
+    costumes: progress.costumes ?? [],
+    costume: progress.costume ?? null,
+    costumesLocked: Object.entries(rules.costumes ?? {})
+      .filter(([id]) => !(progress.costumes ?? []).some((c) => c.id === id))
+      .map(([id, c]) => ({ id, label: c.label, hint: c.hint })),
     words: entries.sort((a, b) => b.box - a.box || a.form.localeCompare(b.form)).map((w) => ({ word: w.form, status: status(w), box: w.box, seen: w.seen, correct: w.correct, lastSeenAt: w.lastSeenAt })),
     counts: { mastered: entries.filter((w) => w.box >= rules.masteredBox).length, learning: entries.filter((w) => w.box >= 2 && w.box < rules.masteredBox).length, needsPractice: entries.filter((w) => w.box === 1).length },
     wordsToPractice: practiceWordsFor(progress, now),
@@ -176,6 +226,34 @@ function viewOf(progress, now = new Date().toISOString()) {
     recentSessions: progress.recentSessions,
     rulesVersion: rules.version,
   };
+}
+
+// Free talk counts as practice: it keeps the streak alive and can earn the streak stickers. It earns no
+// stars, no level change and no word mastery, because a free conversation has no right answer to score
+// against, and a measure that is not a score must not move anything that is one.
+async function recordChatPractice(childId, at = new Date().toISOString()) {
+  const next = structuredClone(await getProgress(childId));
+  next.chatsCompleted = (next.chatsCompleted ?? 0) + 1;
+  next.streak = updateStreak(next.streak, at);
+  const earned = new Set(next.stickers.map((s) => s.id));
+  const award = (id) => { if (!earned.has(id)) { earned.add(id); next.stickers.push({ id, label: rules.stickers[id], at }); } };
+  for (const [id, need] of [["streak_3", 3], ["streak_7", 7], ["streak_14", 14]]) if (next.streak.current >= need) award(id);
+  for (const [id, need] of [["chatter_5", 5], ["chatter_20", 20]]) if (next.chatsCompleted >= need) award(id);
+  next.costumes ??= [];
+  const newCostumes = awardCostumes(next, at);
+  next.updatedAt = at;
+  await saveProgress(next);
+  return { progress: next, newCostumes };
+}
+
+// The child picks what Momo wears, from what they have unlocked.
+async function wearCostume(childId, costumeId) {
+  const progress = structuredClone(await getProgress(childId));
+  progress.costumes ??= [];
+  if (costumeId !== null && !progress.costumes.some((c) => c.id === costumeId)) return null;
+  progress.costume = costumeId;
+  await saveProgress(progress);
+  return progress.costume;
 }
 
 // --- storage -----------------------------------------------------------------------------------
@@ -194,5 +272,5 @@ async function deleteProgress(childId) {
 
 module.exports = {
   emptyProgress, applyAttempt, completeSession, practiceWordsFor, viewOf, wordOutcomes, adjustLevel,
-  getProgress, saveProgress, deleteProgress, rules, dayNumber, wordKey,
+  getProgress, saveProgress, deleteProgress, recordChatPractice, wearCostume, awardCostumes, rules, dayNumber, wordKey,
 };

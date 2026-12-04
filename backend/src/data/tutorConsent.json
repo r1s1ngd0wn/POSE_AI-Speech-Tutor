@@ -1,5 +1,5 @@
 {
-  "version": "pilot-2026-11-v1",
+  "version": "pilot-2026-12-v3",
   "status": "DRAFT. This wording must be reviewed by the supervisor, the partner company and, where required, legal advice before any child uses the pilot. It does not replace the written permission the SRS requires for the pilot.",
   "points": [
     {
@@ -21,6 +21,11 @@
       "id": "ai",
       "en": "An AI model writes lesson content from a topic and a level. It never sees your child's nickname and never decides scores.",
       "vi": "Mô hình AI soạn nội dung bài học từ chủ đề và mức độ. Nó không thấy biệt danh của con và không quyết định điểm."
+    },
+    {
+      "id": "chat",
+      "en": "In Free talk, your child chats with Momo. What your child says or types is sent to an AI model so Momo can answer. A filter blocks rude words and personal details (phone, address, school) before anything is sent. The conversation is saved so you can read it back and so the app can measure the words your child uses and how fluently they speak. A blocked message is never saved. You can read or delete any conversation from the parent area, and deleting the child's profile deletes them all. The recording itself is never saved.",
+      "vi": "Trong phần Free talk, con trò chuyện với Momo. Những gì con nói hoặc gõ được gửi tới mô hình AI để Momo trả lời. Bộ lọc chặn từ ngữ thô tục và thông tin cá nhân (số điện thoại, địa chỉ, trường học) trước khi gửi. Cuộc trò chuyện được lưu lại để phụ huynh xem lại và để ứng dụng đo số từ con dùng cùng mức độ trôi chảy. Tin nhắn bị bộ lọc chặn không bao giờ được lưu. Phụ huynh có thể xem hoặc xoá từng cuộc trò chuyện trong khu vực dành cho phụ huynh, và xoá hồ sơ của con sẽ xoá tất cả. Bản ghi âm không bao giờ được lưu."
     },
     {
       "id": "optional",

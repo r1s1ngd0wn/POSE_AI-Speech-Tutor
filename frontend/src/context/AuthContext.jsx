@@ -95,6 +95,7 @@ export function AuthProvider({ children }) {
       setUser(null); setLoading(false); setToken(null);
       if (event.detail?.code === 'ACCOUNT_INACTIVE') setAuthError('Your account is inactive. Please contact an administrator.');
       else if (event.detail?.code === 'SESSION_REVOKED') setAuthError('Your session has ended. Please sign in again.');
+      else if (event.detail?.status === 401) setAuthError(`The server did not accept your sign-in${event.detail.message ? ` (${event.detail.message})` : ''}. Please try again.`);
       if (!previewAuth && supabase) supabase.auth.signOut({ scope: 'local' }).catch(() => {});
     };
     window.addEventListener(AUTH_EXPIRED_EVENT, expired);
@@ -104,7 +105,7 @@ export function AuthProvider({ children }) {
       lifecycle.current.epoch++;
       lifecycle.current.userId = null;
       lifecycle.current.pendingAuth = false;
-      subscription?.data.subscription.unsubscribe();
+      subscription?.data?.subscription?.unsubscribe();
       window.removeEventListener(AUTH_EXPIRED_EVENT, expired);
     };
   }, []);

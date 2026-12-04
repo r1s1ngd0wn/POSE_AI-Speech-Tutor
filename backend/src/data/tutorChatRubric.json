@@ -1,0 +1,34 @@
+{
+  "version": "chat-metrics-1.0-provisional",
+  "note": "Descriptive measures of one Free talk conversation. They are NOT a graded score and NOT normed against children of this age: there is no reference data for Vietnamese primary-school learners of English, so a number here says what the child did, not how good it was. Every value is computed by code from the stored turns; the language model never produces or changes one. A teacher should review these definitions before any pilot.",
+  "measures": {
+    "vocabulary": {
+      "childTurns": "Turns the child spoke or typed that were not blocked by the word filter.",
+      "totalWords": "Words in those turns, after punctuation is removed.",
+      "uniqueWords": "Distinct words in those turns, lowercased.",
+      "typeTokenRatio": "uniqueWords / totalWords, 2 decimals. Falls as a conversation gets longer, so compare only conversations of similar length.",
+      "longestTurnWords": "Words in the child's longest turn.",
+      "curriculumWords": "Distinct words the child used that are in the tutor's own word lists (base words, topic vocabulary and story words). This is the measure that shows lesson vocabulary being reused in free conversation.",
+      "newWords": "Distinct words the child used here for the first time, compared with their earlier stored conversations."
+    },
+    "fluency": {
+      "meanTurnWords": "totalWords / childTurns, 1 decimal.",
+      "speakingSeconds": "Time the child was actually speaking. With word timings it runs from the first word to the last, so the silence at each end of the recording is left out. null when every turn was typed.",
+      "wordsPerMinute": "totalWords / speakingSeconds, as a per-minute rate, 0 decimals. null when speakingSeconds is unknown or under the minimum below.",
+      "medianThinkSeconds": "Median time from Momo's reply appearing to the child starting to answer, 1 decimal. Measured in the browser where it can be; otherwise estimated from the server clock, which also contains Momo's voice playing. Time before answering, not hesitation on its own.",
+      "longPauses": "Pauses inside a spoken turn longer than longPauseSeconds. null unless word timings are available (server speech-to-text).",
+      "silentTurns": "Times the microphone was opened for the child but no words were heard."
+    },
+    "participation": {
+      "durationSeconds": "From the first turn to the last.",
+      "momoTurns": "Replies Momo gave.",
+      "blockedTurns": "Child turns the word filter stopped. The wording of a blocked turn is never stored."
+    }
+  },
+  "limits": {
+    "minSpeakingSecondsForRate": 5,
+    "longPauseSeconds": 2,
+    "maxTurnsStored": 120,
+    "maxWordsPerTurn": 60
+  }
+}

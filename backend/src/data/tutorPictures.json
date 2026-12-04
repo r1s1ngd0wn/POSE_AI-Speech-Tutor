@@ -1,34 +1,517 @@
 {
   "note": "Curated picture set. Lesson items may only use these keys; the app never generates images. emoji is a placeholder until real artwork is chosen.",
   "pictures": {
-    "cat": { "emoji": "🐱", "topic": "animals" },
-    "dog": { "emoji": "🐶", "topic": "animals" },
-    "bird": { "emoji": "🐦", "topic": "animals" },
-    "fish": { "emoji": "🐟", "topic": "animals" },
-    "cow": { "emoji": "🐮", "topic": "animals" },
-    "lion": { "emoji": "🦁", "topic": "animals" },
-    "rabbit": { "emoji": "🐰", "topic": "animals" },
-    "duck": { "emoji": "🦆", "topic": "animals" },
-    "red": { "emoji": "🔴", "topic": "colors" },
-    "blue": { "emoji": "🔵", "topic": "colors" },
-    "yellow": { "emoji": "🟡", "topic": "colors" },
-    "green": { "emoji": "🟢", "topic": "colors" },
-    "orange": { "emoji": "🟠", "topic": "colors" },
-    "purple": { "emoji": "🟣", "topic": "colors" },
-    "apple": { "emoji": "🍎", "topic": "food" },
-    "banana": { "emoji": "🍌", "topic": "food" },
-    "milk": { "emoji": "🥛", "topic": "food" },
-    "bread": { "emoji": "🍞", "topic": "food" },
-    "egg": { "emoji": "🥚", "topic": "food" },
-    "cake": { "emoji": "🍰", "topic": "food" },
-    "tree": { "emoji": "🌳", "topic": "nature" },
-    "flower": { "emoji": "🌸", "topic": "nature" },
-    "sun": { "emoji": "☀️", "topic": "nature" },
-    "rain": { "emoji": "🌧️", "topic": "nature" },
-    "cloud": { "emoji": "☁️", "topic": "nature" },
-    "moon": { "emoji": "🌙", "topic": "space" },
-    "star": { "emoji": "⭐", "topic": "space" },
-    "rocket": { "emoji": "🚀", "topic": "space" },
-    "earth": { "emoji": "🌍", "topic": "space" }
+    "cat": {
+      "emoji": "🐱",
+      "topic": "animals"
+    },
+    "dog": {
+      "emoji": "🐶",
+      "topic": "animals"
+    },
+    "bird": {
+      "emoji": "🐦",
+      "topic": "animals"
+    },
+    "fish": {
+      "emoji": "🐟",
+      "topic": "animals"
+    },
+    "cow": {
+      "emoji": "🐮",
+      "topic": "animals"
+    },
+    "lion": {
+      "emoji": "🦁",
+      "topic": "animals"
+    },
+    "rabbit": {
+      "emoji": "🐰",
+      "topic": "animals"
+    },
+    "duck": {
+      "emoji": "🦆",
+      "topic": "animals"
+    },
+    "red": {
+      "emoji": "🔴",
+      "topic": "colors"
+    },
+    "blue": {
+      "emoji": "🔵",
+      "topic": "colors"
+    },
+    "yellow": {
+      "emoji": "🟡",
+      "topic": "colors"
+    },
+    "green": {
+      "emoji": "🟢",
+      "topic": "colors"
+    },
+    "orange": {
+      "emoji": "🟠",
+      "topic": "colors"
+    },
+    "purple": {
+      "emoji": "🟣",
+      "topic": "colors"
+    },
+    "apple": {
+      "emoji": "🍎",
+      "topic": "food"
+    },
+    "banana": {
+      "emoji": "🍌",
+      "topic": "food"
+    },
+    "milk": {
+      "emoji": "🥛",
+      "topic": "food"
+    },
+    "bread": {
+      "emoji": "🍞",
+      "topic": "food"
+    },
+    "egg": {
+      "emoji": "🥚",
+      "topic": "food"
+    },
+    "cake": {
+      "emoji": "🍰",
+      "topic": "food"
+    },
+    "tree": {
+      "emoji": "🌳",
+      "topic": "nature"
+    },
+    "flower": {
+      "emoji": "🌸",
+      "topic": "nature"
+    },
+    "sun": {
+      "emoji": "☀️",
+      "topic": "nature"
+    },
+    "rain": {
+      "emoji": "🌧️",
+      "topic": "nature"
+    },
+    "cloud": {
+      "emoji": "☁️",
+      "topic": "nature"
+    },
+    "moon": {
+      "emoji": "🌙",
+      "topic": "space"
+    },
+    "star": {
+      "emoji": "⭐",
+      "topic": "space"
+    },
+    "rocket": {
+      "emoji": "🚀",
+      "topic": "space"
+    },
+    "earth": {
+      "emoji": "🌍",
+      "topic": "space"
+    },
+    "hand": {
+      "emoji": "✋",
+      "topic": "body"
+    },
+    "foot": {
+      "emoji": "🦶",
+      "topic": "body"
+    },
+    "eye": {
+      "emoji": "👁️",
+      "topic": "body"
+    },
+    "nose": {
+      "emoji": "👃",
+      "topic": "body"
+    },
+    "ear": {
+      "emoji": "👂",
+      "topic": "body"
+    },
+    "mouth": {
+      "emoji": "👄",
+      "topic": "body"
+    },
+    "ball": {
+      "emoji": "⚽",
+      "topic": "toys"
+    },
+    "doll": {
+      "emoji": "🧸",
+      "topic": "toys"
+    },
+    "kite": {
+      "emoji": "🪁",
+      "topic": "toys"
+    },
+    "car": {
+      "emoji": "🚗",
+      "topic": "toys"
+    },
+    "drum": {
+      "emoji": "🥁",
+      "topic": "toys"
+    },
+    "bike": {
+      "emoji": "🚲",
+      "topic": "toys"
+    },
+    "hot": {
+      "emoji": "☀️",
+      "topic": "weather"
+    },
+    "cold": {
+      "emoji": "❄️",
+      "topic": "weather"
+    },
+    "windy": {
+      "emoji": "🌬️",
+      "topic": "weather"
+    },
+    "rainy": {
+      "emoji": "🌧️",
+      "topic": "weather"
+    },
+    "snow": {
+      "emoji": "⛄",
+      "topic": "weather"
+    },
+    "rainbow": {
+      "emoji": "🌈",
+      "topic": "weather"
+    },
+    "grape": {
+      "emoji": "🍇",
+      "topic": "misc"
+    },
+    "mango": {
+      "emoji": "🥭",
+      "topic": "misc"
+    },
+    "lemon": {
+      "emoji": "🍋",
+      "topic": "misc"
+    },
+    "strawberry": {
+      "emoji": "🍓",
+      "topic": "misc"
+    },
+    "carrot": {
+      "emoji": "🥕",
+      "topic": "misc"
+    },
+    "tomato": {
+      "emoji": "🍅",
+      "topic": "misc"
+    },
+    "potato": {
+      "emoji": "🥔",
+      "topic": "misc"
+    },
+    "corn": {
+      "emoji": "🌽",
+      "topic": "misc"
+    },
+    "onion": {
+      "emoji": "🧅",
+      "topic": "misc"
+    },
+    "broccoli": {
+      "emoji": "🥦",
+      "topic": "misc"
+    },
+    "water": {
+      "emoji": "💧",
+      "topic": "misc"
+    },
+    "juice": {
+      "emoji": "🧃",
+      "topic": "misc"
+    },
+    "tea": {
+      "emoji": "🍵",
+      "topic": "misc"
+    },
+    "ice": {
+      "emoji": "🧊",
+      "topic": "misc"
+    },
+    "bottle": {
+      "emoji": "🍼",
+      "topic": "misc"
+    },
+    "hamster": {
+      "emoji": "🐹",
+      "topic": "misc"
+    },
+    "whale": {
+      "emoji": "🐳",
+      "topic": "misc"
+    },
+    "dolphin": {
+      "emoji": "🐬",
+      "topic": "misc"
+    },
+    "crab": {
+      "emoji": "🦀",
+      "topic": "misc"
+    },
+    "shark": {
+      "emoji": "🦈",
+      "topic": "misc"
+    },
+    "turtle": {
+      "emoji": "🐢",
+      "topic": "misc"
+    },
+    "octopus": {
+      "emoji": "🐙",
+      "topic": "misc"
+    },
+    "owl": {
+      "emoji": "🦉",
+      "topic": "misc"
+    },
+    "parrot": {
+      "emoji": "🦜",
+      "topic": "misc"
+    },
+    "penguin": {
+      "emoji": "🐧",
+      "topic": "misc"
+    },
+    "eagle": {
+      "emoji": "🦅",
+      "topic": "misc"
+    },
+    "swan": {
+      "emoji": "🦢",
+      "topic": "misc"
+    },
+    "chicken": {
+      "emoji": "🐔",
+      "topic": "misc"
+    },
+    "bee": {
+      "emoji": "🐝",
+      "topic": "misc"
+    },
+    "ant": {
+      "emoji": "🐜",
+      "topic": "misc"
+    },
+    "butterfly": {
+      "emoji": "🦋",
+      "topic": "misc"
+    },
+    "ladybug": {
+      "emoji": "🐞",
+      "topic": "misc"
+    },
+    "spider": {
+      "emoji": "🕷️",
+      "topic": "misc"
+    },
+    "snail": {
+      "emoji": "🐌",
+      "topic": "misc"
+    },
+    "hat": {
+      "emoji": "🧢",
+      "topic": "misc"
+    },
+    "shirt": {
+      "emoji": "👕",
+      "topic": "misc"
+    },
+    "shoes": {
+      "emoji": "👟",
+      "topic": "misc"
+    },
+    "socks": {
+      "emoji": "🧦",
+      "topic": "misc"
+    },
+    "coat": {
+      "emoji": "🧥",
+      "topic": "misc"
+    },
+    "dress": {
+      "emoji": "👗",
+      "topic": "misc"
+    },
+    "one": {
+      "emoji": "1️⃣",
+      "topic": "misc"
+    },
+    "two": {
+      "emoji": "2️⃣",
+      "topic": "misc"
+    },
+    "three": {
+      "emoji": "3️⃣",
+      "topic": "misc"
+    },
+    "four": {
+      "emoji": "4️⃣",
+      "topic": "misc"
+    },
+    "five": {
+      "emoji": "5️⃣",
+      "topic": "misc"
+    },
+    "six": {
+      "emoji": "6️⃣",
+      "topic": "misc"
+    },
+    "circle": {
+      "emoji": "⭕",
+      "topic": "misc"
+    },
+    "square": {
+      "emoji": "⬛",
+      "topic": "misc"
+    },
+    "triangle": {
+      "emoji": "🔺",
+      "topic": "misc"
+    },
+    "heart": {
+      "emoji": "❤️",
+      "topic": "misc"
+    },
+    "diamond": {
+      "emoji": "🔷",
+      "topic": "misc"
+    },
+    "leaf": {
+      "emoji": "🍃",
+      "topic": "misc"
+    },
+    "seed": {
+      "emoji": "🌱",
+      "topic": "misc"
+    },
+    "mushroom": {
+      "emoji": "🍄",
+      "topic": "misc"
+    },
+    "cactus": {
+      "emoji": "🌵",
+      "topic": "misc"
+    },
+    "cookie": {
+      "emoji": "🍪",
+      "topic": "misc"
+    },
+    "icecream": {
+      "emoji": "🍦",
+      "topic": "misc"
+    },
+    "candy": {
+      "emoji": "🍬",
+      "topic": "misc"
+    },
+    "donut": {
+      "emoji": "🍩",
+      "topic": "misc"
+    },
+    "chocolate": {
+      "emoji": "🍫",
+      "topic": "misc"
+    },
+    "bus": {
+      "emoji": "🚌",
+      "topic": "misc"
+    },
+    "train": {
+      "emoji": "🚂",
+      "topic": "misc"
+    },
+    "plane": {
+      "emoji": "✈️",
+      "topic": "misc"
+    },
+    "boat": {
+      "emoji": "⛵",
+      "topic": "misc"
+    },
+    "doctor": {
+      "emoji": "🧑‍⚕️",
+      "topic": "misc"
+    },
+    "chef": {
+      "emoji": "🧑‍🍳",
+      "topic": "misc"
+    },
+    "farmer": {
+      "emoji": "🧑‍🌾",
+      "topic": "misc"
+    },
+    "pilot": {
+      "emoji": "🧑‍✈️",
+      "topic": "misc"
+    },
+    "artist": {
+      "emoji": "🧑‍🎨",
+      "topic": "misc"
+    },
+    "singer": {
+      "emoji": "🧑‍🎤",
+      "topic": "misc"
+    },
+    "basketball": {
+      "emoji": "🏀",
+      "topic": "misc"
+    },
+    "tennis": {
+      "emoji": "🎾",
+      "topic": "misc"
+    },
+    "badminton": {
+      "emoji": "🏸",
+      "topic": "misc"
+    },
+    "skating": {
+      "emoji": "🛼",
+      "topic": "misc"
+    },
+    "swimming": {
+      "emoji": "🏊",
+      "topic": "misc"
+    },
+    "running": {
+      "emoji": "🏃",
+      "topic": "misc"
+    },
+    "guitar": {
+      "emoji": "🎸",
+      "topic": "misc"
+    },
+    "piano": {
+      "emoji": "🎹",
+      "topic": "misc"
+    },
+    "violin": {
+      "emoji": "🎻",
+      "topic": "misc"
+    },
+    "trumpet": {
+      "emoji": "🎺",
+      "topic": "misc"
+    },
+    "bell": {
+      "emoji": "🔔",
+      "topic": "misc"
+    }
   }
 }

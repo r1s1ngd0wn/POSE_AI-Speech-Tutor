@@ -206,3 +206,51 @@ test("the not-enough-data wording is grammatical for one lesson", async () => {
   const r = await report.buildReport({ child, progress: learner(), sessions: sessions.slice(0, 1), now: at(5) }, { llm: null });
   assert.match(r.narrative.summary, /completed 1 lesson with 5 scored activities/);
 });
+
+// --- free talk in the report --------------------------------------------------------------------
+
+const chat = (day, turns, metrics) => ({
+  id: `c${day}`, childId: child.id, status: "finished", startedAt: at(day), endedAt: at(day),
+  turns: turns.map((text, i) => ({ role: i % 2 ? "momo" : "child", text, at: at(day) })),
+  metrics: {
+    version: "chat-metrics-1.0-provisional", descriptiveOnly: true,
+    vocabulary: { childTurns: 2, totalWords: 8, uniqueWords: 7, typeTokenRatio: 0.88, longestTurnWords: 5, curriculumWords: 6, newWords: ["zebra"] },
+    fluency: { meanTurnWords: 4, speakingSeconds: 12, wordsPerMinute: 40, medianThinkSeconds: 3, longPauses: 0, silentTurns: 0 },
+    participation: { durationSeconds: 60, momoTurns: 2, blockedTurns: 0 },
+    ...metrics,
+  },
+});
+const chats = [chat(3, ["I like the cat", "Lovely!", "my dog is big", "Nice!"]), chat(4, ["I like a zebra", "Wow!", "the bird can fly", "Yes!"])];
+
+test("free talk adds facts of its own, and the lesson words reused in it are a strength", () => {
+  const f = report.computeFacts({ progress: learner(), sessions, chats, now: at(5) });
+  assert.equal(f.freeTalk.conversations, 2);
+  assert.equal(f.freeTalk.enoughData, true);
+  assert.equal(f.freeTalk.wordsSaid, 16);
+  // "zebra" is the only word here that the tutor does not teach.
+  assert.equal(f.freeTalk.differentWords - f.freeTalk.lessonWordsUsed, 1);
+  assert.equal(f.freeTalk.wordsPerMinute, 40);
+  assert.deepEqual(f.freeTalk.newWordsList, ["zebra"]);
+
+  const narrative = report.templateNarrative(f);
+  assert.ok(narrative.strengths.some((s) => /free talk/i.test(s)), "the parent is told the lesson words came back");
+});
+
+test("one conversation is not enough to report on, and none is not an error", () => {
+  const one = report.computeFacts({ progress: learner(), sessions, chats: [chats[0]], now: at(5) });
+  assert.equal(one.freeTalk.enoughData, false);
+  assert.ok(!report.templateNarrative(one).strengths.some((s) => /free talk/i.test(s)));
+
+  const none = report.computeFacts({ progress: learner(), sessions, now: at(5) });
+  assert.deepEqual(none.freeTalk, { conversations: 0, enoughData: false });
+  assert.ok(report.templateNarrative(none).summary.length > 0);
+});
+
+test("a model narrative may quote a free talk word, and numbers still have to come from the facts", () => {
+  const f = report.computeFacts({ progress: learner(), sessions, chats, now: at(5) });
+  const good = { summary: "{child} is doing well.", strengths: ['In free talk {child} said "zebra".'], focus: [], suggestions: [] };
+  assert.deepEqual(report.checkNarrative(good, f), []);
+
+  const invented = { summary: "{child} said 97 words in free talk.", strengths: [], focus: [], suggestions: [] };
+  assert.ok(report.checkNarrative(invented, f).length > 0);
+});
