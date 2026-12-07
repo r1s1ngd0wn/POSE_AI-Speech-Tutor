@@ -5,6 +5,10 @@ const { adminClient } = require('../db/supabase');
 
 const router = express.Router();
 const PAGE_SIZE = 25;
+// What this app actually writes to ai_logs: the tutor's lesson, speech and voice calls, plus the
+// capabilities of the earlier interview app, which older rows still carry.
+const CAPABILITIES = ['lesson', 'speech', 'tts', 'coach', 'critique', 'embed'];
+const PROVIDERS = ['gemini', 'openrouter', 'groq', 'xai', 'local'];
 const LOG_COLUMNS = [
   'id', 'created_at', 'request_id', 'capability', 'operation', 'provider', 'model', 'tools',
   'tokens_in', 'tokens_out', 'latency_ms', 'cost_usd', 'status', 'error_code', 'provider_status',
@@ -85,13 +89,13 @@ router.get('/ai-logs', handle(async (req, res) => {
     query = query.eq('status', req.query.status);
   }
   if (req.query.capability) {
-    if (!['coach', 'critique', 'embed'].includes(req.query.capability)) {
+    if (!CAPABILITIES.includes(req.query.capability)) {
       throw Object.assign(new Error('invalid capability filter'), { status: 400 });
     }
     query = query.eq('capability', req.query.capability);
   }
   if (req.query.provider) {
-    if (!['gemini', 'local'].includes(req.query.provider)) {
+    if (!PROVIDERS.includes(req.query.provider)) {
       throw Object.assign(new Error('invalid provider filter'), { status: 400 });
     }
     query = query.eq('provider', req.query.provider);

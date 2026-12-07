@@ -17,7 +17,7 @@ export function HomePage() {
   const staff = user?.role === 'teacher' || user?.role === 'admin';
 
   useEffect(() => {
-    if (staff) { navigate("/classic", { replace: true }); return undefined; }
+    if (staff) { navigate(user.role === "admin" ? "/tutor/admin" : "/tutor/teacher", { replace: true }); return undefined; }
     let live = true;
     (async () => {
       try {
@@ -29,7 +29,7 @@ export function HomePage() {
       } catch (err) { if (live) setError(friendlyError(err)); }
     })();
     return () => { live = false; };
-  }, [navigate, staff]);
+  }, [navigate, staff, user?.role]);
 
   const parentOnly = async (to) => { try { await requirePin(); navigate(to); } catch { /* cancelled */ } };
 
