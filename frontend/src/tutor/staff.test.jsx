@@ -6,7 +6,8 @@ vi.mock("./tutorApi.js", () => ({ tutorApi: { reviewSummary: vi.fn(), reviewQueu
 vi.mock("../lib/api.js", () => ({ api: { listAdminUsers: vi.fn(), setAdminUserActive: vi.fn(), getAdminAiUsage: vi.fn(), listAdminAiLogs: vi.fn() } }));
 
 let currentUser = { id: "u1", name: "Teacher One", role: "teacher" };
-vi.mock("../context/AuthContext.jsx", () => ({ useAuth: () => ({ user: currentUser, loading: false, logout: vi.fn(async () => {}) }) }));
+let logoutImpl = async () => {};
+vi.mock("../context/AuthContext.jsx", () => ({ useAuth: () => ({ user: currentUser, loading: false, logout: () => logoutImpl() }) }));
 
 import { tutorApi } from "./tutorApi.js";
 import { api } from "../lib/api.js";
@@ -27,6 +28,7 @@ const show = (ui, path = "/tutor/teacher") => render(
 beforeEach(() => {
   vi.clearAllMocks();
   currentUser = { id: "u1", name: "Teacher One", role: "teacher" };
+  logoutImpl = async () => {};
   tutorApi.reviewSummary.mockResolvedValue({ summary: summary() });
   tutorApi.reviewQueue.mockResolvedValue({ items: [item()], next: null });
 });
@@ -151,5 +153,15 @@ describe("admin AI usage screen", () => {
     api.getAdminAiUsage.mockRejectedValue(Object.assign(new Error("could not load AI usage summary"), { status: 503 }));
     show(<AdminAiPage />, "/tutor/admin/ai");
     expect(await screen.findByText(/needs the ai_logs table/)).toBeTruthy();
+  });
+});
+
+describe("staff log out", () => {
+  it("says so when the sign-out fails instead of staying silent", async () => {
+    tutorApi.reviewQueue.mockResolvedValue({ items: [] });
+    logoutImpl = async () => { throw new Error("network"); };
+    show(<TeacherReviewPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Log out" }));
+    expect(await screen.findByText("Could not log out. Please check the internet and try again.")).toBeTruthy();
   });
 });

@@ -5,7 +5,7 @@ import { tutorApi, forgetSession } from "./tutorApi.js";
 import { useParentPin, PinPad } from "./useParentPin.jsx";
 import { Logo } from "./Momo.jsx";
 import { Avatar, Button, Notice, Spinner, StatCard, WordChip } from "./ui.jsx";
-import { friendlyError } from "./friendlyError.js";
+import { friendlyError, LOGOUT_FAILED } from "./friendlyError.js";
 
 const LABEL = { animals: "Animals", colors: "Colors", food: "Food", nature: "Nature", space: "Space", body: "My body", toys: "Toys", weather: "Weather" };
 const DAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -37,6 +37,8 @@ function ParentShell({ children, active, onSwitch, kids, childId, onKid }) {
   const navigate = useNavigate();
   const { logout } = useAuth();
   const { lock } = useParentPin();
+  const [logoutError, setLogoutError] = useState("");
+  const signOut = () => { setLogoutError(""); logout().then(() => navigate("/tutor/login")).catch(() => setLogoutError(LOGOUT_FAILED)); };
   return (
     <div className="mt-parent">
       <aside className="mt-side">
@@ -54,7 +56,8 @@ function ParentShell({ children, active, onSwitch, kids, childId, onKid }) {
         </nav>
         <span className="mt-grow" />
         <Button type="ghost" size="parent" icon="🔒" onClick={() => { lock(); navigate("/tutor"); }}>Lock (kid mode)</Button>
-        <button type="button" className="mt-link" onClick={() => logout().then(() => navigate("/tutor/login"))}>Log out</button>
+        {logoutError && <Notice>{logoutError}</Notice>}
+        <button type="button" className="mt-link" onClick={signOut}>Log out</button>
       </aside>
       <section className="mt-main">{children}</section>
     </div>
@@ -127,11 +130,12 @@ export function ParentDashboardPage() {
 function FreeTalk({ childId, token, nickname }) {
   const [list, setList] = useState(null);
   const [open, setOpen] = useState(null);
+  const [confirmId, setConfirmId] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let live = true;
-    setList(null); setOpen(null);
+    setList(null); setOpen(null); setConfirmId(null);
     tutorApi.chats(childId, token).then((r) => live && setList(r.chats)).catch((e) => live && setError(friendlyError(e)));
     return () => { live = false; };
   }, [childId, token]);
@@ -142,7 +146,7 @@ function FreeTalk({ childId, token, nickname }) {
   };
 
   const remove = async (id) => {
-    setError("");
+    setError(""); setConfirmId(null);
     try {
       await tutorApi.deleteChat(id, token);
       setList((current) => current.filter((c) => c.id !== id));
@@ -173,7 +177,7 @@ function FreeTalk({ childId, token, nickname }) {
             </div>
             <span className="mt-grow" />
             <button type="button" className="mt-link" onClick={() => read(c.id)}>Read</button>
-            <button type="button" className="mt-link" onClick={() => remove(c.id)}>Delete</button>
+            <button type="button" className="mt-link" onClick={() => setConfirmId(c.id)}>Delete</button>
           </div>
         );
       })}
@@ -201,8 +205,19 @@ function FreeTalk({ childId, token, nickname }) {
               </p>
             )}
             <div className="mt-row">
-              <Button type="ghost" size="parent" onClick={() => remove(open.id)}>Delete this chat</Button>
+              <Button type="ghost" size="parent" onClick={() => setConfirmId(open.id)}>Delete this chat</Button>
               <Button size="parent" onClick={() => setOpen(null)}>Close</Button>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmId && (
+        <div className="mt-modal-back" role="alertdialog" aria-label="Confirm delete">
+          <div className="mt-modal">
+            <p>Delete this conversation? This cannot be undone.</p>
+            <div className="mt-row">
+              <Button type="ghost" size="parent" onClick={() => setConfirmId(null)}>Keep it</Button>
+              <button type="button" className="mt-danger" onClick={() => remove(confirmId)}>Yes, delete</button>
             </div>
           </div>
         </div>

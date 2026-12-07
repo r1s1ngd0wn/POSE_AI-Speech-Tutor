@@ -5,7 +5,7 @@ import { api } from "../lib/api.js";
 import { tutorApi } from "./tutorApi.js";
 import { Logo } from "./Momo.jsx";
 import { Button, Notice, Spinner, StatCard } from "./ui.jsx";
-import { friendlyError } from "./friendlyError.js";
+import { friendlyError, LOGOUT_FAILED } from "./friendlyError.js";
 
 // The staff area: teachers check the system's stars, admins watch accounts and AI spending. Both use the
 // parent area's layout so the whole product looks like one app.
@@ -21,6 +21,8 @@ function StaffShell({ children, active }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const admin = user?.role === "admin";
+  const [logoutError, setLogoutError] = useState("");
+  const signOut = () => { setLogoutError(""); logout().then(() => navigate("/tutor/login")).catch(() => setLogoutError(LOGOUT_FAILED)); };
   return (
     <div className="mt-parent">
       <aside className="mt-side">
@@ -33,7 +35,8 @@ function StaffShell({ children, active }) {
           {admin && <button type="button" className={active === "ai" ? "on" : ""} onClick={() => navigate("/tutor/admin/ai")}>🤖 AI usage</button>}
         </nav>
         <span className="mt-grow" />
-        <button type="button" className="mt-link" onClick={() => logout().then(() => navigate("/tutor/login"))}>Log out</button>
+        {logoutError && <Notice>{logoutError}</Notice>}
+        <button type="button" className="mt-link" onClick={signOut}>Log out</button>
       </aside>
       <section className="mt-main">{children}</section>
     </div>
