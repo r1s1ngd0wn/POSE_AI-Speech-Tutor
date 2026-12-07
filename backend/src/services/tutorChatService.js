@@ -10,7 +10,8 @@
 //      flagged, too long or malformed is replaced by a fixed reply.
 //   4. Without a configured model (TUTOR_LLM_PROVIDER), a small rule-based Momo answers, so the
 //      screen still works offline.
-// Nothing of the conversation is stored: the browser keeps the last turns and sends them back.
+// This file stores nothing itself. The conversation text is saved by tutorChatSessionService so the
+// parent can read it; the wording of a blocked message is never written, and no audio is kept.
 
 const llm = require("./tutorLlm");
 const topicsData = require("../data/tutorTopics.json");
@@ -34,7 +35,7 @@ const BLOCKED_EN = {
 // Vietnamese is matched on the text with its accents first (to avoid clashes such as "các" and
 // "cặc"), then the unambiguous short forms on the plain text.
 const BLOCKED_VI_ACCENTED = ["địt", "đụ", "lồn", "cặc", "buồi", "đéo", "đĩ", "điếm", "dâm", "đít", "chịch", "nứng", "óc chó", "ngu như", "đồ ngu", "thằng chó", "mẹ mày", "bố mày", "cút", "chết đi", "giết", "ma túy", "thuốc lắc"];
-const BLOCKED_VI_PLAIN = ["dm", "dmm", "dcm", "dkm", "dmmm", "vl", "vcl", "vkl", "vloz", "clm", "cmm", "cmn", "dit me", "du me", "deo", "loz", "lon me", "dit", "djt"];
+const BLOCKED_VI_PLAIN = ["dm", "dmm", "dcm", "dkm", "dmmm", "vl", "vcl", "vkl", "vloz", "clm", "cmm", "cmn", "dit me", "du me", "du ma", "vai lon", "thang cho", "ma tuy", "deo", "loz", "lon me", "dit", "djt"];
 
 const LEET = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i", "+": "t" };
 
@@ -72,12 +73,21 @@ const PERSONAL = [
   /\b(my|our) (address|phone|number|school|password|email|home address)\b/i,
   /\b(i live (at|in|on)|my house is (at|on|in)|i go to .{0,30} school)\b/i,
   /\b(dia chi|so dien thoai|sdt|mat khau|nha em o|nha minh o|truong em)\b/,
+  // A phone number said out loud. It starts with zero, so counting "one two three ..." is not caught.
+  /\b(zero|oh|khong)\b([\s,.-]+(zero|oh|one|two|three|four|five|six|seven|eight|nine|khong|mot|hai|ba|bon|nam|sau|bay|tam|chin)\b){6,}/,
 ];
+
+// Rude words written with symbols in place of letters ("f**k"), which the word views below cannot see.
+const MASKED_RUDE = /\b(f[*#]+c?k|sh[*#]+t|b[*#]+tch)/i;
+
+// Momo must never ask for personal details, whatever the model was told. Checked on model replies only.
+const ASKS_PERSONAL = /\b(what('s| is| are) your (real |full |last |family )?(name|address|phone|number|password|email|school)|where do you (live|go to school)|which school|how old are you)\b/i;
 
 // moderate(text) -> { ok: true } or { ok: false, reason: "rude" | "adult" | "violence" | "selfharm" | "drugs" | "personal" }
 function moderate(text) {
   const raw = String(text || "").toLowerCase();
   if (BLOCKED_VI_ACCENTED.some((w) => new RegExp(`(^|[^\\p{L}])${w}([^\\p{L}]|$)`, "u").test(raw))) return { ok: false, reason: "rude" };
+  if (MASKED_RUDE.test(raw)) return { ok: false, reason: "rude" };
   const p = plain(text);
   if (PERSONAL.some((re) => re.test(text) || re.test(p))) return { ok: false, reason: "personal" };
   for (const view of views(text)) {
@@ -168,7 +178,7 @@ function parseModel(text, band) {
   try { data = JSON.parse(match[0]); } catch { return null; }
   const reply = typeof data.reply === "string" ? data.reply.replace(/\s+/g, " ").trim() : "";
   const limit = band === "A" ? 160 : 240;
-  if (!reply || reply.length > limit || /[<>{}]|https?:|www\./i.test(reply) || !moderate(reply).ok) return null;
+  if (!reply || reply.length > limit || /[<>{}]|https?:|www\./i.test(reply) || !moderate(reply).ok || ASKS_PERSONAL.test(reply)) return null;
   const suggestions = (Array.isArray(data.suggestions) ? data.suggestions : [])
     .filter((s) => typeof s === "string").map((s) => s.trim()).filter((s) => s && s.length <= 40 && moderate(s).ok).slice(0, 3);
   return { reply, suggestions };

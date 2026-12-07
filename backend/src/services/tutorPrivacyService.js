@@ -4,7 +4,7 @@
 //   - Permissions: teacher review, audio retention and teacher audio review are separate and OFF by
 //     default (FR-02). Teacher audio review needs audio retention (FR-19). Raw audio is not stored by
 //     this release at all; the audio flags only record the parent's choice for when it is.
-//   - Parent PIN: 4 to 6 digits, stored as a salted scrypt hash. Verifying it returns a short-lived signed
+//   - Parent PIN: exactly 4 digits, stored as a salted scrypt hash. Verifying it returns a short-lived signed
 //     token that the browser sends on routes that need the PIN (profile settings, progress, privacy). Five
 //     wrong PINs lock the PIN for five minutes (FR-04).
 //   - Daily practice limit in minutes, optional (FR-04).
@@ -17,7 +17,7 @@ const store = require("../store");
 const { httpError } = require("../utils/httpError");
 const consent = require("../data/tutorConsent.json");
 
-const PIN_FORMAT = /^\d{4,6}$/;
+const PIN_FORMAT = /^\d{4}$/;
 const MAX_FAILED_PINS = 5;
 const LOCK_MS = 5 * 60 * 1000;
 const TOKEN_TTL_MS = 10 * 60 * 1000;
@@ -93,9 +93,13 @@ async function checkPin(parent, pin, now) {
 }
 
 async function setPin(parentId, { pin, currentPin } = {}, now = Date.now()) {
-  if (typeof pin !== "string" || !PIN_FORMAT.test(pin)) throw httpError(400, "The PIN must be 4 to 6 digits.", "PIN_INVALID");
+  if (typeof pin !== "string" || !PIN_FORMAT.test(pin)) throw httpError(400, "The PIN must be 4 digits.", "PIN_INVALID");
   const parent = await getParent(parentId);
-  if (parent.pin) await checkPin(parent, currentPin, now);
+  if (parent.pin) {
+    // No current PIN given is not a guess, so it does not count towards the lock.
+    if (!currentPin) throw httpError(409, "A PIN is already set. Enter the current PIN to change it.", "PIN_ALREADY_SET");
+    await checkPin(parent, currentPin, now);
+  }
   const salt = crypto.randomBytes(16).toString("hex");
   parent.pin = { salt, hash: hashPin(pin, salt), setAt: new Date(now).toISOString() };
   await saveParent(parent);

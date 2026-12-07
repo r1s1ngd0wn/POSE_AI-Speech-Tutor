@@ -43,6 +43,7 @@ export async function request(path, { method = "GET", body, auth = true, headers
     if (auth && (res.status === 401 || data.code === 'ACCOUNT_INACTIVE')) signalAuthEnded(data.code, data.error);
     const error = new Error(data.error || `request failed (${res.status})`);
     error.code = data.code;
+    error.status = res.status;
     throw error;
   }
   return data;

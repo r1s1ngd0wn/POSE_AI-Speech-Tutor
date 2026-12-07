@@ -61,7 +61,7 @@ register / sign in  ->  GET /consent  ->  POST /consent  ->  POST /pin  ->  POST
 | `GET /consent` | | `{ consent: { version, status, points: [{ id, en, vi }] } }`. Show the points to the parent. The text is a draft that must be reviewed before the pilot |
 | `POST /consent` | `{ version }` | Must equal the current version. Records version and time |
 | `GET /privacy` | | `{ privacy: { consent: { currentVersion, acceptedVersion, acceptedAt, upToDate }, permissions: { teacherReview, audioRetention, teacherAudioReview, updatedAt }, pinSet, dailyLimitMinutes, rawAudioStored } }`. Use `consent.upToDate` and `pinSet` to decide which screen to show |
-| `POST /pin` | `{ pin, currentPin? }` | PIN is 4 to 6 digits. `currentPin` is required to change an existing PIN |
+| `POST /pin` | `{ pin, currentPin? }` | PIN is exactly 4 digits. `currentPin` is required to change an existing PIN; without it the answer is 409 `PIN_ALREADY_SET`, which does not count as a wrong PIN |
 | `POST /pin/verify` | `{ pin }` | `{ token, expiresAt }`. The token lasts 10 minutes. Five wrong PINs lock it for five minutes |
 | `PUT /privacy/permissions` **PIN** | any of `{ teacherReview, audioRetention, teacherAudioReview }` as booleans | All start `false`. `teacherAudioReview` needs `audioRetention`. Raw audio is **not stored by this release**; the audio flags only record the choice |
 | `PUT /privacy/limit` **PIN** | `{ minutes }` (5 to 120, or `null`) | Daily practice limit. When used up, starting a lesson returns `DAILY_LIMIT_REACHED` |

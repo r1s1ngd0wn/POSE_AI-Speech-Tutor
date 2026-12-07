@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { Logo } from "./Momo.jsx";
 import { Button, Notice, Spinner } from "./ui.jsx";
+import { friendlyError } from "./friendlyError.js";
 
 export default function TutorLogin() {
   const { login, loginGoogle, register, user, authError, loading } = useAuth();
@@ -28,7 +29,7 @@ export default function TutorLogin() {
         const result = await register(email, password, name || "Parent");
         if (result?.confirmationRequired) setNotice("Check your email to confirm your account, then log in.");
       }
-    } catch (err) { setError(err.message); }
+    } catch (err) { setError(friendlyError(err)); }
     finally { setBusy(false); }
   }
 
@@ -47,7 +48,7 @@ export default function TutorLogin() {
             <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           </label>
         )}
-        <Button type="ghost" size="parent" className="mt-block" disabled={busy} onClick={async () => { setError(""); try { await loginGoogle(); } catch (err) { setError(err.message); } }}>Continue with Google</Button>
+        <Button type="ghost" size="parent" className="mt-block" disabled={busy} onClick={async () => { setError(""); try { await loginGoogle(); } catch (err) { setError(friendlyError(err)); } }}>Continue with Google</Button>
         <p className="mt-muted mt-center mt-small">or use email</p>
         <label className="mt-field"><span>Email</span>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" placeholder="parent@email.com" />

@@ -1,6 +1,6 @@
 import { request } from "../lib/api.js";
 
-// Everything the tutor screens call. Routes marked "pin" need the parent's PIN token (10 minutes).
+// Everything the tutor screens call. Routes marked "pin" need the parent's PIN token (see useParentPin.jsx).
 const P = "/tutor";
 const pin = (token) => (token ? { "X-Parent-Pin-Token": token } : {});
 const json = (method, body, token) => ({ method, body, headers: pin(token) });

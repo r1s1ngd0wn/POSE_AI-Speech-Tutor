@@ -5,6 +5,7 @@ import { useTutorSpeech } from "./useTutorSpeech.js";
 import Momo from "./Momo.jsx";
 import { Button, ChoiceCard, MicButton, Modal, Notice, RoundAction, Spinner, Stars, TopBar, TutorBubble } from "./ui.jsx";
 import { LimitScreen } from "./ChildPages.jsx";
+import { friendlyError } from "./friendlyError.js";
 
 const SCENES = { animals: "🌳🐱🐶🌼", colors: "🌈🎨🌷☀️", food: "🍎🍌🥛🍞", nature: "🌳🌼🦋🍄", space: "🚀🌙⭐🪐" };
 const TAGS = { listen_repeat: "👂 Listen and repeat", name_picture: "🖼️ What is this?", answer_question: "💬 Answer the question" };
@@ -47,7 +48,7 @@ export default function LessonPage() {
       setSession(s);
       if (s.status !== "active") return navigate(`/tutor/summary/${s.id}`, { replace: true });
       setPhase(s.currentIndex === 0 && !s.summary?.activitiesDone ? "intro" : "ready");
-    }).catch((err) => { if (live) { setNotice(err.message); setPhase("error"); } });
+    }).catch((err) => { if (live) { setNotice(friendlyError(err)); setPhase("error"); } });
     return () => { live = false; };
   }, [sessionId, navigate]);
 
@@ -80,7 +81,7 @@ export default function LessonPage() {
         setNotice(`The mic is not ready. ${tapHint(session.current)}`);
         setPhase(session.current.choices ? "pictures" : "retry");
       } else if (err.code === "DAILY_LIMIT_REACHED") setPhase("limit");
-      else { setNotice(err.message || "Something went wrong. Try again."); setPhase("retry"); }
+      else { setNotice(friendlyError(err)); setPhase("retry"); }
     }
   }
 

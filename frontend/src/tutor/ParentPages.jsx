@@ -5,6 +5,7 @@ import { tutorApi, forgetSession } from "./tutorApi.js";
 import { useParentPin, PinPad } from "./useParentPin.jsx";
 import { Logo } from "./Momo.jsx";
 import { Avatar, Button, Notice, Spinner, StatCard, WordChip } from "./ui.jsx";
+import { friendlyError } from "./friendlyError.js";
 
 const LABEL = { animals: "Animals", colors: "Colors", food: "Food", nature: "Nature", space: "Space", body: "My body", toys: "Toys", weather: "Weather" };
 const DAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -90,14 +91,14 @@ export function ParentDashboardPage() {
     if (!token || !childId) return;
     let live = true;
     setProgress(null); setReport(undefined); setError("");
-    tutorApi.progress(childId, token).then((r) => live && setProgress(r.progress)).catch((e) => live && setError(e.message));
+    tutorApi.progress(childId, token).then((r) => live && setProgress(r.progress)).catch((e) => live && setError(friendlyError(e)));
     tutorApi.report(childId, token).then((r) => live && setReport(r.report)).catch(() => live && setReport(null));
     return () => { live = false; };
   }, [token, childId]);
 
   const makeReport = useCallback(async () => {
     setMaking(true); setError("");
-    try { setReport((await tutorApi.createReport(childId, token)).report); } catch (e) { setError(e.message); } finally { setMaking(false); }
+    try { setReport((await tutorApi.createReport(childId, token)).report); } catch (e) { setError(friendlyError(e)); } finally { setMaking(false); }
   }, [childId, token]);
 
   if (!kids) return <Spinner />;
@@ -131,13 +132,13 @@ function FreeTalk({ childId, token, nickname }) {
   useEffect(() => {
     let live = true;
     setList(null); setOpen(null);
-    tutorApi.chats(childId, token).then((r) => live && setList(r.chats)).catch((e) => live && setError(e.message));
+    tutorApi.chats(childId, token).then((r) => live && setList(r.chats)).catch((e) => live && setError(friendlyError(e)));
     return () => { live = false; };
   }, [childId, token]);
 
   const read = async (id) => {
     setError("");
-    try { setOpen(await tutorApi.chatDetail(id, token)); } catch (e) { setError(e.message); }
+    try { setOpen(await tutorApi.chatDetail(id, token)); } catch (e) { setError(friendlyError(e)); }
   };
 
   const remove = async (id) => {
@@ -146,7 +147,7 @@ function FreeTalk({ childId, token, nickname }) {
       await tutorApi.deleteChat(id, token);
       setList((current) => current.filter((c) => c.id !== id));
       setOpen((current) => (current?.id === id ? null : current));
-    } catch (e) { setError(e.message); }
+    } catch (e) { setError(friendlyError(e)); }
   };
 
   const when = (at) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -279,9 +280,9 @@ export function ParentSettingsPage() {
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(null);
 
-  useEffect(() => { if (token) tutorApi.privacy().then(({ privacy: p }) => { setPrivacy(p); if (p.dailyLimitMinutes) setMinutes(p.dailyLimitMinutes); }).catch((e) => setError(e.message)); }, [token]);
+  useEffect(() => { if (token) tutorApi.privacy().then(({ privacy: p }) => { setPrivacy(p); if (p.dailyLimitMinutes) setMinutes(p.dailyLimitMinutes); }).catch((e) => setError(friendlyError(e))); }, [token]);
 
-  const run = async (fn, ok) => { setError(""); setNotice(""); try { await fn(); setNotice(ok); } catch (e) { setError(e.message); } };
+  const run = async (fn, ok) => { setError(""); setNotice(""); try { await fn(); setNotice(ok); } catch (e) { setError(friendlyError(e)); } };
   const setPerm = (patch) => run(async () => { setPrivacy((await tutorApi.setPermissions(patch, token)).privacy); }, "Saved.");
   const saveLimit = (m) => run(async () => { setPrivacy((await tutorApi.setLimit(m, token)).privacy); }, m ? "Daily limit saved." : "Daily limit turned off.");
   const download = () => run(async () => {
@@ -341,9 +342,9 @@ export function ChangePinPage() {
     if (pin !== fresh) { setStep("new"); setError("The two PINs did not match."); return; }
     setBusy(true);
     try { await tutorApi.setPin(pin, current); acceptToken(await tutorApi.verifyPin(pin)); navigate("/tutor/parent/settings", { replace: true }); }
-    catch (e) { setError(e.code === "PIN_INCORRECT" ? "Your current PIN was not right." : e.message); setStep("current"); }
+    catch (e) { setError(e.code === "PIN_INCORRECT" ? "Your current PIN was not right." : friendlyError(e)); setStep("current"); }
     finally { setBusy(false); }
   }
   const title = { current: "Type your current PIN", new: "Type a new PIN", again: "Type the new PIN again" }[step];
-  return <div className="mt-page mt-narrow mt-center mt-sky"><PinPad key={step} title={title} submitLabel={step === "again" ? "Save PIN" : "Next"} onDone={onDone} busy={busy} error={error} /></div>;
+  return <div className="mt-page mt-narrow mt-center mt-sky"><PinPad key={step} title={title} onDone={onDone} busy={busy} error={error} /></div>;
 }

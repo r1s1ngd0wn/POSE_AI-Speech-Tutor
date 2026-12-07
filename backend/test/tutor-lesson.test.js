@@ -1,4 +1,5 @@
 process.env.STORE_BACKEND = "memory";
+delete process.env.TUTOR_LLM_PROVIDER;
 const test = require("node:test");
 const assert = require("node:assert/strict");
 

@@ -4,6 +4,7 @@ import { tutorApi } from "./tutorApi.js";
 import { useTutorSpeech } from "./useTutorSpeech.js";
 import Momo from "./Momo.jsx";
 import { Avatar, MicButton, Notice, Spinner } from "./ui.jsx";
+import { friendlyError } from "./friendlyError.js";
 
 const MAX_LEN = 200;
 const HISTORY_TURNS = 8;
@@ -92,7 +93,7 @@ export default function ChatPage() {
       } catch { /* the conversation still works, it is just not stored */ }
       const greeting = await tutorApi.chat(childId, "", [], chatIdRef.current, "text");
       if (live) applyAnswer(greeting);
-    })().catch((err) => live && setError(err.message));
+    })().catch((err) => live && setError(friendlyError(err)));
     return () => { live = false; window.speechSynthesis?.cancel(); listeningRef.current?.stop?.(); };
   }, [childId]); // eslint-disable-line react-hooks/exhaustive-deps
 

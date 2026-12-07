@@ -10,6 +10,7 @@ import LessonPage from './tutor/LessonPage.jsx';
 import ChatPage from './tutor/ChatPage.jsx';
 import SummaryPage from './tutor/SummaryPage.jsx';
 import { ParentDashboardPage, ParentSettingsPage, ChangePinPage } from './tutor/ParentPages.jsx';
+import { RequirePin } from './tutor/useParentPin.jsx';
 
 export default function App() {
   // Momo Talk (the children's app and the parent area) has its own look and no site header.
@@ -22,15 +23,18 @@ export default function App() {
         <Route index element={<RequireParent><HomePage /></RequireParent>} />
         <Route path="consent" element={<RequireParent><ConsentPage /></RequireParent>} />
         <Route path="pin" element={<RequireParent><PinSetupPage /></RequireParent>} />
-        <Route path="pin/change" element={<RequireParent><ChangePinPage /></RequireParent>} />
-        <Route path="children/new" element={<RequireParent><ChildFormPage /></RequireParent>} />
-        <Route path="children/:childId/edit" element={<RequireParent><ChildFormPage /></RequireParent>} />
         <Route path="topics/:childId" element={<RequireParent><TopicsPage /></RequireParent>} />
         <Route path="talk/:childId" element={<RequireParent><ChatPage /></RequireParent>} />
         <Route path="lesson/:sessionId" element={<RequireParent><LessonPage /></RequireParent>} />
         <Route path="summary/:sessionId" element={<RequireParent><SummaryPage /></RequireParent>} />
-        <Route path="parent" element={<RequireParent><ParentDashboardPage /></RequireParent>} />
-        <Route path="parent/settings" element={<RequireParent><ParentSettingsPage /></RequireParent>} />
+        {/* Parent screens: signed in and the PIN given. */}
+        <Route element={<RequireParent><RequirePin /></RequireParent>}>
+          <Route path="pin/change" element={<ChangePinPage />} />
+          <Route path="children/new" element={<ChildFormPage />} />
+          <Route path="children/:childId/edit" element={<ChildFormPage />} />
+          <Route path="parent" element={<ParentDashboardPage />} />
+          <Route path="parent/settings" element={<ParentSettingsPage />} />
+        </Route>
         <Route path="*" element={<Navigate to="/tutor" replace />} />
       </Route>
     </Routes>;

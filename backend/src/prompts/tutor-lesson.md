@@ -1,6 +1,6 @@
 ---
 name: tutor-lesson
-version: 1
+version: 2
 ---
 You write one short English speaking lesson for a young child who is learning English as a second language.
 
@@ -16,9 +16,11 @@ Then write the items. Item types:
 - answer_question: give "prompt", one short question ending with "?". Then EITHER
   (a) a closed question: "acceptedAnswers" is a list of objects with "text" (a full short answer) and "targetWords" (the key words in it), and "choices" is a list of 2 or 3 single words the child could tap instead (include the correct one), OR
   (b) an open question about a category: give "answerCategory" (one of: {{category_names}}) and "answerTemplate", an answer sentence containing {w} where the child's word goes. Example: "I like {w}"
+      For (b) the question MUST contain the category word itself and the same verb as the answerTemplate, and must not say "this" or "that".
+      Good: "What animal do you like?" with "I like {w}". Bad: "What animal is your friend?" with "I like {w}".
 
 Hard rules:
-- Use ONLY words from the three lists below, plus the character's name. Do not use any other word, even a common one.
+- Use ONLY words from the three lists below, plus the character's name. Do not use any other word, even a common one. This includes the story intro: check each of its words against the lists.
 - Keep sentences very short. Questions at most {{max_question_words}} words, answers at most {{max_answer_words}} words, "say" at most {{max_say_words}} words.
 - Letters, spaces, apostrophes and the marks . , ? ! only. No digits, emoji or links.
 - Never ask about the child's name, age, family, home, school, phone, photos or anything personal. Keep everything friendly, safe and about the topic.

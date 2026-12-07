@@ -5,6 +5,7 @@ import { tutorApi, forgetSession, rememberSession, savedSession } from "./tutorA
 import { useParentPin } from "./useParentPin.jsx";
 import Momo, { COSTUMES } from "./Momo.jsx";
 import { Avatar, AVATARS, Button, Modal, Notice, Progress, Spinner, TopicCard } from "./ui.jsx";
+import { friendlyError } from "./friendlyError.js";
 
 // Decides where a parent goes first: consent, PIN, then the profile picker.
 export function HomePage() {
@@ -25,7 +26,7 @@ export function HomePage() {
         if (!privacy.pinSet) return navigate("/tutor/pin", { replace: true });
         const { children: list } = await tutorApi.children();
         if (live) setChildren(list);
-      } catch (err) { if (live) setError(err.message); }
+      } catch (err) { if (live) setError(friendlyError(err)); }
     })();
     return () => { live = false; };
   }, [navigate, staff]);
@@ -67,7 +68,7 @@ export function ChildFormPage() {
       const c = children.find((x) => x.id === childId);
       if (c) setForm({ nickname: c.nickname, age: c.age, avatar: c.avatar });
       setLoaded(true);
-    }).catch((e) => { setError(e.message); setLoaded(true); });
+    }).catch((e) => { setError(friendlyError(e)); setLoaded(true); });
   }, [childId]);
 
   const valid = /^[A-Za-z][A-Za-z ]{0,19}$/.test(form.nickname.trim());
@@ -78,7 +79,7 @@ export function ChildFormPage() {
       const body = { nickname: form.nickname.trim(), age: form.age, avatar: form.avatar };
       if (childId) await tutorApi.updateChild(childId, body, token); else await tutorApi.createChild(body, token);
       navigate(childId ? "/tutor/parent" : "/tutor", { replace: true });
-    } catch (err) { if (err.message !== "cancelled") setError(err.message); setBusy(false); }
+    } catch (err) { if (err.message !== "cancelled") setError(friendlyError(err)); setBusy(false); }
   }
   if (!loaded) return <Spinner />;
   return (
@@ -148,7 +149,7 @@ export function TopicsPage() {
             if (live && session.status === "active") setResume(session); else forgetSession(childId);
           } catch { forgetSession(childId); }
         }
-      } catch (err) { if (live) setError(err.message); }
+      } catch (err) { if (live) setError(friendlyError(err)); }
     })();
     return () => { live = false; };
   }, [childId, navigate]);
@@ -161,7 +162,7 @@ export function TopicsPage() {
       navigate(`/tutor/lesson/${session.id}`);
     } catch (err) {
       setStarting(false);
-      if (err.code === "DAILY_LIMIT_REACHED") setLimit(true); else setError(err.message);
+      if (err.code === "DAILY_LIMIT_REACHED") setLimit(true); else setError(friendlyError(err));
     }
   }, [childId, navigate]);
 

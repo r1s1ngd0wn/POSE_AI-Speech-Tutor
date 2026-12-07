@@ -4,6 +4,7 @@ import { tutorApi } from "./tutorApi.js";
 import { useParentPin, PinPad } from "./useParentPin.jsx";
 import { Button, Notice, Spinner } from "./ui.jsx";
 import Momo from "./Momo.jsx";
+import { friendlyError } from "./friendlyError.js";
 
 // First run: consent, then PIN. Then the first child profile.
 export function ConsentPage() {
@@ -12,15 +13,17 @@ export function ConsentPage() {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => { tutorApi.consent().then((r) => setConsent(r.consent)).catch((e) => setError(e.message)); }, []);
+  const { requirePin } = useParentPin();
+  useEffect(() => { tutorApi.consent().then((r) => setConsent(r.consent)).catch((e) => setError(friendlyError(e))); }, []);
 
   async function accept() {
     setBusy(true); setError("");
     try {
+      if ((await tutorApi.privacy()).privacy.pinSet) await requirePin();
       await tutorApi.acceptConsent(consent.version);
       const { privacy } = await tutorApi.privacy();
       navigate(privacy.pinSet ? "/tutor" : "/tutor/pin", { replace: true });
-    } catch (err) { setError(err.message); setBusy(false); }
+    } catch (err) { if (err.message !== "cancelled") setError(friendlyError(err)); setBusy(false); }
   }
   if (!consent && !error) return <Spinner />;
   const icons = { what: "🗣️", profile: "🧸", audio: "🎙️", ai: "✨", chat: "💬", optional: "👩‍🏫", rights: "🔐", delete: "🗑️" };
@@ -43,10 +46,19 @@ export function ConsentPage() {
 
 export function PinSetupPage() {
   const navigate = useNavigate();
-  const { acceptToken } = useParentPin();
+  const [ready, setReady] = useState(false);
   const [first, setFirst] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    tutorApi.privacy().then(({ privacy }) => {
+      if (!live) return;
+      if (privacy.pinSet) navigate("/tutor", { replace: true }); else setReady(true);
+    }).catch((e) => { if (live) { setError(friendlyError(e)); setReady(true); } });
+    return () => { live = false; };
+  }, [navigate]);
 
   async function onDone(pin) {
     setError("");
@@ -55,15 +67,15 @@ export function PinSetupPage() {
     setBusy(true);
     try {
       await tutorApi.setPin(pin);
-      acceptToken(await tutorApi.verifyPin(pin));
       navigate("/tutor", { replace: true });
-    } catch (err) { setError(err.message); setFirst(""); }
+    } catch (err) { setError(friendlyError(err)); setFirst(""); }
     finally { setBusy(false); }
   }
+  if (!ready) return <Spinner />;
   return (
     <div className="mt-page mt-narrow mt-center mt-sky">
       <Momo state="hello" size={110} />
-      <PinPad key={first ? "confirm" : "new"} title={first ? "Type it once more" : "Create a parent PIN"} hint={first ? "Just to be sure." : "4–6 digits. It unlocks settings and reports. Your child plays without it."} submitLabel={first ? "Save PIN" : "Next"} onDone={onDone} busy={busy} error={error} />
+      <PinPad key={first ? "confirm" : "new"} title={first ? "Type it once more" : "Create a parent PIN"} hint={first ? "Just to be sure." : "4 digits. It unlocks settings and reports. Your child plays without it."} onDone={onDone} busy={busy} error={error} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+delete process.env.TUTOR_LLM_PROVIDER; // tests must not depend on the shell
 process.env.STORE_BACKEND = 'memory';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

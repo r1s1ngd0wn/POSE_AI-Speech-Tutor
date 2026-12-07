@@ -254,3 +254,11 @@ test("a model narrative may quote a free talk word, and numbers still have to co
   const invented = { summary: "{child} said 97 words in free talk.", strengths: [], focus: [], suggestions: [] };
   assert.ok(report.checkNarrative(invented, f).length > 0);
 });
+
+test("the full summary uses singular words when there is exactly one", () => {
+  const f = facts();
+  const one = { ...f, lessonsCompleted: 1, activeDays: 1, averageStars: 1, words: { ...f.words, mastered: 1, learning: 1 } };
+  const { summary } = report.templateNarrative(one);
+  assert.match(summary, /1 lesson on 1 different day and earned 1 star per activity/);
+  assert.match(summary, /1 word is now well known and 1 is still being learned/);
+});

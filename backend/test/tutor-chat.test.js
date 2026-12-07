@@ -15,6 +15,20 @@ test("chat filter: rude, adult, violent and personal messages are caught, also w
   for (const text of ["My phone is 0912 345 678", "mail me at kid@home.com", "I live in Hanoi", "go to www.example.com", "nhà em ở Hà Nội"]) assert.equal(chat.moderate(text).reason, "personal", text);
 });
 
+test("chat filter: spaced, masked and unaccented tricks and spoken phone numbers are caught", () => {
+  for (const text of ["f u c k you", "s h i t", "f-u-c-k", "f**k", "sh*t", "du ma", "vai lon", "thang cho", "đ.ị.t"]) assert.equal(chat.moderate(text).reason, "rude", text);
+  assert.equal(chat.moderate("ma tuy").ok, false);
+  for (const text of ["oh nine one two three four five six", "zero nine one two, three four five six seven", "khong chin mot hai ba bon nam sau"]) assert.equal(chat.moderate(text).reason, "personal", text);
+  for (const text of ["one two three four five six seven eight nine ten", "zero one two three", "a b c d e f g", "I cut paper"]) assert.equal(chat.moderate(text).ok, true, text);
+});
+
+test("chat: a model reply that asks for personal details is replaced", async () => {
+  for (const reply of ["Hi! What is your name?", "Cool! Where do you live?", "How old are you?", "Which school do you go to?"]) {
+    const out = await chat.reply({ child, message: "I like dogs" }, { complete: async () => ({ text: JSON.stringify({ reply, suggestions: [] }) }) });
+    assert.equal(out.source, "offline", reply);
+  }
+});
+
 test("chat filter: ordinary words in English and Vietnamese are not blocked", () => {
   for (const text of ["I like cats!", "I have 3 cats", "my fish died", "I like class", "dragons breathe smoke", "em thích con chó", "cái đĩa màu xanh", "các bạn", "video game"]) assert.equal(chat.moderate(text).ok, true, text);
 });

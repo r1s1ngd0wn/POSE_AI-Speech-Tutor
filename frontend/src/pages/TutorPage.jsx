@@ -91,8 +91,8 @@ function Family() {
             const result = await api.tutor('/pin/verify', { method: 'POST', body: { pin } });
             setPinToken(result.token); setPin(''); await load();
           }); }}>
-            <label htmlFor="parent-pin">{data.privacy.pinSet ? 'Enter your parent PIN' : 'Create a parent PIN (4–6 digits)'}</label>
-            <input id="parent-pin" type="password" inputMode="numeric" pattern="[0-9]{4,6}" minLength={4} maxLength={6} required value={pin} onChange={e => setPin(e.target.value)} autoComplete="off" />
+            <label htmlFor="parent-pin">{data.privacy.pinSet ? 'Enter your parent PIN' : 'Create a parent PIN (4 digits)'}</label>
+            <input id="parent-pin" type="password" inputMode="numeric" pattern="[0-9]{4}" minLength={4} maxLength={4} required value={pin} onChange={e => setPin(e.target.value)} autoComplete="off" />
             <button className="btn btn-primary" disabled={busy}>Open parent area</button>
           </form> : <>
             <button className="btn btn-secondary" onClick={() => { setPinToken(''); setProgress(null); setReport(null); }}>Lock parent area</button>

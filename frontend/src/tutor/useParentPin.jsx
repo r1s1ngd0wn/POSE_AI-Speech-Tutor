@@ -1,74 +1,137 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { tutorApi } from "./tutorApi.js";
-import { Button, Modal, Notice } from "./ui.jsx";
+import { friendlyError } from "./friendlyError.js";
+import { Button, Modal, Notice, Spinner } from "./ui.jsx";
 
-// Holds the parent's PIN token (10 minutes) and asks for the PIN when a parent-only action needs it.
+// Holds the parent's PIN token and asks for the PIN when a parent-only screen or action needs it.
+// A child shares the device, so the unlock ends as soon as someone leaves the parent screens, after two
+// minutes without a touch or key press, or when the server token expires (10 minutes), whichever is first.
+export const PIN_LENGTH = 4;
+export const IDLE_MS = 2 * 60 * 1000;
+const PARENT_PATHS = /^\/tutor\/(parent|children|pin|consent)(\/|$)/;
+const ACTIVITY = ["pointerdown", "pointermove", "keydown", "wheel", "scroll"];
+
 const PinContext = createContext(null);
 
 export function PinProvider({ children }) {
-  const [token, setToken] = useState(null);
-  const expiry = useRef(0);
-  const [asking, setAsking] = useState(null); // { resolve, reject }
+  const unlock = useRef(null);  // { token, expiresAt, usedAt }
+  const pending = useRef(null); // { promise, resolve, reject } while the PIN pad is open
+  const [asking, setAsking] = useState(false);
+  const { pathname } = useLocation();
 
-  const valid = useCallback(() => (token && Date.now() < expiry.current ? token : null), [token]);
+  const current = useCallback(() => {
+    const u = unlock.current;
+    if (u && (Date.now() >= u.expiresAt || Date.now() - u.usedAt >= IDLE_MS)) unlock.current = null;
+    return unlock.current?.token ?? null;
+  }, []);
+
+  const settle = useCallback((how, value) => {
+    const p = pending.current;
+    pending.current = null;
+    setAsking(false);
+    p?.[how](value);
+  }, []);
+
   const requirePin = useCallback(() => {
-    const existing = valid();
-    if (existing) return Promise.resolve(existing);
-    return new Promise((resolve, reject) => setAsking({ resolve, reject }));
-  }, [valid]);
-  const lock = useCallback(() => { setToken(null); expiry.current = 0; }, []);
+    const token = current();
+    if (token) return Promise.resolve(token);
+    if (!pending.current) {
+      const p = {};
+      p.promise = new Promise((resolve, reject) => Object.assign(p, { resolve, reject }));
+      pending.current = p;
+      setAsking(true);
+    }
+    return pending.current.promise;
+  }, [current]);
+
+  const lock = useCallback(() => {
+    unlock.current = null;
+    if (pending.current) settle("reject", new Error("cancelled"));
+  }, [settle]);
 
   const accept = useCallback((result) => {
-    setToken(result.token);
-    expiry.current = result.expiresAt ? new Date(result.expiresAt).getTime() : Date.now() + 9 * 60 * 1000;
+    unlock.current = {
+      token: result.token,
+      expiresAt: result.expiresAt ? new Date(result.expiresAt).getTime() : Date.now() + 9 * 60 * 1000,
+      usedAt: Date.now(),
+    };
   }, []);
-  const onVerified = (result) => {
-    accept(result);
-    asking?.resolve(result.token);
-    setAsking(null);
-  };
-  const onCancel = () => { asking?.reject(new Error("cancelled")); setAsking(null); };
 
-  const value = useMemo(() => ({ requirePin, lock, unlocked: Boolean(valid()), acceptToken: accept }), [requirePin, lock, valid, accept]);
+  useEffect(() => { if (!PARENT_PATHS.test(pathname)) lock(); }, [pathname, lock]);
+
+  useEffect(() => {
+    // current() first drops an unlock that has already gone idle, so a late touch cannot revive it.
+    const touch = () => { if (current()) unlock.current.usedAt = Date.now(); };
+    ACTIVITY.forEach((name) => window.addEventListener(name, touch, true));
+    return () => ACTIVITY.forEach((name) => window.removeEventListener(name, touch, true));
+  }, [current]);
+
+  const value = useMemo(() => ({ requirePin, lock, isUnlocked: () => Boolean(current()), acceptToken: accept }), [requirePin, lock, current, accept]);
   return (
     <PinContext.Provider value={value}>
       {children}
-      {asking && <PinModal onVerified={onVerified} onCancel={onCancel} />}
+      {asking && <PinModal onVerified={(result) => { accept(result); settle("resolve", result.token); }} onCancel={() => settle("reject", new Error("cancelled"))} />}
     </PinContext.Provider>
   );
 }
 
 export const useParentPin = () => useContext(PinContext);
 
-export function PinPad({ onDone, busy, error, title, hint, maxLength = 6, submitLabel = "Unlock" }) {
+// Route guard for the parent screens: nothing of the page is shown until the PIN has been given, and the
+// page closes again once the unlock runs out.
+export function RequirePin() {
+  const navigate = useNavigate();
+  const { requirePin, isUnlocked } = useParentPin();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (open) return undefined;
+    let live = true;
+    requirePin().then(() => live && setOpen(true), () => live && navigate("/tutor", { replace: true }));
+    return () => { live = false; };
+  }, [open, requirePin, navigate]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const timer = setInterval(() => { if (!isUnlocked()) navigate("/tutor", { replace: true }); }, 5000);
+    return () => clearInterval(timer);
+  }, [open, isUnlocked, navigate]);
+
+  return open ? <Outlet /> : <Spinner />;
+}
+
+export function PinPad({ onDone, busy, error, title, hint }) {
   const [digits, setDigits] = useState("");
-  const press = (d) => setDigits((v) => (v.length < maxLength ? v + d : v));
+  const press = (d) => setDigits((v) => (v.length < PIN_LENGTH ? v + d : v));
+  const erase = () => setDigits((v) => v.slice(0, -1));
   useEffect(() => { setDigits(""); }, [error]);
-  // A parent on a computer can type the PIN: digits, Backspace, Enter.
+  // The fourth digit sends the PIN.
+  useEffect(() => { if (digits.length === PIN_LENGTH && !busy) onDone(digits); }, [digits]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A parent on a computer can type the PIN: digits and Backspace.
   useEffect(() => {
     const onKey = (e) => {
       if (e.target?.tagName === "INPUT" || e.target?.tagName === "TEXTAREA") return;
       if (/^[0-9]$/.test(e.key)) { e.preventDefault(); press(e.key); }
-      else if (e.key === "Backspace") { e.preventDefault(); setDigits((v) => v.slice(0, -1)); }
-      else if (e.key === "Enter" && !busy && digits.length >= 4) { e.preventDefault(); onDone(digits); }
+      else if (e.key === "Backspace") { e.preventDefault(); erase(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div className="mt-pinpad">
       <h2>{title}</h2>
       {hint && <p className="mt-muted">{hint}</p>}
-      <div className="mt-pin-dots" aria-label={`${digits.length} digits entered`}>
-        {Array.from({ length: Math.max(4, digits.length) }, (_, i) => <span key={i} className={i < digits.length ? "on" : ""} />)}
+      <div className="mt-pin-dots" aria-label={`${digits.length} of ${PIN_LENGTH} digits entered`}>
+        {Array.from({ length: PIN_LENGTH }, (_, i) => <span key={i} className={i < digits.length ? "on" : ""} />)}
       </div>
       {error && <Notice>{error}</Notice>}
       <div className="mt-keys">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map((k, i) =>
           k === "" ? <span key={i} /> :
-          <button key={i} type="button" className="mt-key" aria-label={k === "⌫" ? "Delete" : k} onClick={() => (k === "⌫" ? setDigits((v) => v.slice(0, -1)) : press(k))}>{k}</button>)}
+          <button key={i} type="button" className="mt-key" disabled={busy} aria-label={k === "⌫" ? "Delete" : k} onClick={() => (k === "⌫" ? erase() : press(k))}>{k}</button>)}
       </div>
-      <Button size="parent" disabled={busy || digits.length < 4} onClick={() => onDone(digits)}>{busy ? "Checking…" : submitLabel}</Button>
+      {busy && <p className="mt-muted" role="status">Checking…</p>}
     </div>
   );
 }
@@ -79,7 +142,7 @@ function PinModal({ onVerified, onCancel }) {
   async function submit(pin) {
     setBusy(true); setError("");
     try { onVerified(await tutorApi.verifyPin(pin)); }
-    catch (err) { setError(err.code === "PIN_LOCKED" ? "Too many tries. Please wait a few minutes." : err.code === "PIN_INCORRECT" ? "That PIN is not right. Try again." : err.message); }
+    catch (err) { setError(err.code === "PIN_LOCKED" ? "Too many tries. Please wait a few minutes." : err.code === "PIN_INCORRECT" ? "That PIN is not right. Try again." : friendlyError(err)); }
     finally { setBusy(false); }
   }
   return (

@@ -113,13 +113,17 @@ test("permissions are separate, boolean and consistent", async () => {
 
 // --- PIN (FR-04) --------------------------------------------------------------------------------
 
-test("the PIN is 4 to 6 digits, stored hashed, and checked before it can be changed", async () => {
+test("the PIN is 4 digits, stored hashed, and checked before it can be changed", async () => {
   const parent = await newUser();
-  for (const bad of ["123", "1234567", "12a4", "", undefined]) await assert.rejects(privacy.setPin(parent.id, { pin: bad }), (e) => e.code === "PIN_INVALID");
+  for (const bad of ["123", "12345", "123456", "12a4", "", undefined]) await assert.rejects(privacy.setPin(parent.id, { pin: bad }), (e) => e.code === "PIN_INVALID");
   await privacy.setPin(parent.id, { pin: "4821" });
   const stored = await store.tutorParents.get(parent.id);
   assert.ok(!JSON.stringify(stored).includes("4821"), "the PIN itself is never stored");
-  await assert.rejects(privacy.setPin(parent.id, { pin: "9999" }), (e) => e.code === "PIN_INCORRECT", "changing needs the current PIN");
+  for (let i = 0; i <= privacy.MAX_FAILED_PINS; i += 1) {
+    await assert.rejects(privacy.setPin(parent.id, { pin: "9999" }), (e) => e.code === "PIN_ALREADY_SET", "changing needs the current PIN");
+  }
+  await privacy.verifyPin(parent.id, "4821"); // leaving the current PIN out never locks the parent out
+  await assert.rejects(privacy.setPin(parent.id, { pin: "9999", currentPin: "0000" }), (e) => e.code === "PIN_INCORRECT");
   await privacy.setPin(parent.id, { pin: "9999", currentPin: "4821" });
   await assert.rejects(privacy.verifyPin(parent.id, "4821"), (e) => e.code === "PIN_INCORRECT");
   assert.ok((await privacy.verifyPin(parent.id, "9999")).token);

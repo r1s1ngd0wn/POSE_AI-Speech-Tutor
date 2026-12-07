@@ -182,7 +182,8 @@ function templateNarrative(facts) {
     declining: `Recent lessons were a little harder (${trend.recentAvg} stars on average, down from ${trend.earlierAvg}), which is normal when new words appear.`,
     "not enough data": "There are not enough lessons yet to say whether results are changing.",
   }[trend.label];
-  const summary = `{child} has completed ${facts.lessonsCompleted} lessons on ${facts.activeDays} different days and earned ${facts.averageStars} stars per activity on average, out of 3. ${trendText} ${facts.words.mastered} words are now well known and ${facts.words.learning} are still being learned.`;
+  const be = (n) => (n === 1 ? "is" : "are");
+  const summary = `{child} has completed ${count(facts.lessonsCompleted, "lesson")} on ${count(facts.activeDays, "different day")} and earned ${count(facts.averageStars, "star")} per activity on average, out of 3. ${trendText} ${count(facts.words.mastered, "word")} ${be(facts.words.mastered)} now well known and ${facts.words.learning} ${be(facts.words.learning)} still being learned.`;
 
   const strengths = [];
   if (facts.strongestCriterion) strengths.push(`{child} is strongest at ${PLAIN[facts.strongestCriterion]} (${facts.criteria[facts.strongestCriterion].average} out of 5).`);
