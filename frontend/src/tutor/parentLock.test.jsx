@@ -89,3 +89,13 @@ describe("friendlyError", () => {
     log.mockRestore();
   });
 });
+
+describe("friendlyError for sign-in", () => {
+  it("turns Supabase Auth codes into parent-facing sentences", () => {
+    const auth = (code, message) => Object.assign(new Error(message), { code, status: 400 });
+    expect(friendlyError(auth("invalid_credentials", "Invalid login credentials"))).toBe("Wrong email or password. Please try again.");
+    expect(friendlyError(auth("email_not_confirmed", "Email not confirmed"))).toBe("Please confirm your email first, then log in.");
+    expect(friendlyError(auth("user_already_exists", "User already registered"))).toBe("An account with this email already exists. Please log in instead.");
+    expect(friendlyError(auth("weak_password", "Password should be at least 6 characters."))).toBe("Password must be at least 6 characters.");
+  });
+});

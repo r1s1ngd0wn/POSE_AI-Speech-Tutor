@@ -5,7 +5,7 @@ import { tutorApi, forgetSession, rememberSession, savedSession } from "./tutorA
 import { useParentPin } from "./useParentPin.jsx";
 import Momo, { COSTUMES } from "./Momo.jsx";
 import { Avatar, AVATARS, Button, Modal, Notice, Progress, Spinner, TopicCard } from "./ui.jsx";
-import { friendlyError } from "./friendlyError.js";
+import { friendlyError, LOGOUT_FAILED } from "./friendlyError.js";
 
 // Decides where a parent goes first: consent, PIN, then the profile picker.
 export function HomePage() {
@@ -17,7 +17,7 @@ export function HomePage() {
   const staff = user?.role === 'teacher' || user?.role === 'admin';
 
   useEffect(() => {
-    if (staff) { navigate("/classic", { replace: true }); return undefined; }
+    if (staff) { navigate(user.role === "admin" ? "/tutor/admin" : "/tutor/teacher", { replace: true }); return undefined; }
     let live = true;
     (async () => {
       try {
@@ -29,11 +29,13 @@ export function HomePage() {
       } catch (err) { if (live) setError(friendlyError(err)); }
     })();
     return () => { live = false; };
-  }, [navigate, staff]);
+  }, [navigate, staff, user?.role]);
 
   const parentOnly = async (to) => { try { await requirePin(); navigate(to); } catch { /* cancelled */ } };
 
-  if (error) return <div className="mt-page mt-narrow"><Notice>{error}</Notice><Button type="ghost" size="parent" onClick={() => logout().then(() => navigate("/tutor/login"))}>Log out</Button></div>;
+  const signOut = () => logout().then(() => navigate("/tutor/login")).catch(() => setError(LOGOUT_FAILED));
+
+  if (error) return <div className="mt-page mt-narrow"><Notice>{error}</Notice><Button type="ghost" size="parent" onClick={signOut}>Log out</Button></div>;
   if (!children) return <Spinner />;
   return (
     <div className="mt-stage mt-stage-cream">
@@ -131,6 +133,7 @@ export function TopicsPage() {
   const [fact] = useState(() => FACTS[Math.floor(Math.random() * FACTS.length)]);
   const [wardrobe, setWardrobe] = useState(null);
   const [dressing, setDressing] = useState(false);
+  const [wearError, setWearError] = useState("");
 
   useEffect(() => {
     let live = true;
@@ -170,7 +173,11 @@ export function TopicsPage() {
   const wear = async (costume) => {
     const next = wardrobe.costume === costume ? null : costume;
     setWardrobe((w) => ({ ...w, costume: next }));
-    try { await tutorApi.wearCostume(childId, next); } catch { setWardrobe(await tutorApi.wardrobe(childId)); }
+    setWearError("");
+    try { await tutorApi.wearCostume(childId, next); } catch {
+      setWearError("Momo can't change clothes right now. Try again!");
+      try { setWardrobe(await tutorApi.wardrobe(childId)); } catch { /* keep what is on screen */ }
+    }
   };
 
   const newStory = async () => {
@@ -225,6 +232,7 @@ export function TopicsPage() {
         <Modal label="Dress Momo up">
           <Momo state="happy" size={140} costume={wardrobe.costume} />
           <h2 className="mt-display">Dress Momo up!</h2>
+          {wearError && <Notice>{wearError}</Notice>}
           <div className="mt-wardrobe">
             {wardrobe.unlocked.map((c) => (
               <button key={c.id} type="button" className={`mt-outfit${wardrobe.costume === c.id ? " on" : ""}`} onClick={() => wear(c.id)}>
@@ -236,7 +244,7 @@ export function TopicsPage() {
             ))}
           </div>
           {!wardrobe.unlocked.length && <p className="mt-muted">Play a lesson to win your first outfit!</p>}
-          <div className="mt-row"><Button size="kid-b" onClick={() => setDressing(false)}>Done</Button></div>
+          <div className="mt-row"><Button size="kid-b" onClick={() => { setDressing(false); setWearError(""); }}>Done</Button></div>
         </Modal>
       )}
       {resume && (

@@ -29,3 +29,13 @@ export function RequireParent({ children }) {
   if (!user) return <Navigate to="/tutor/login" replace state={{ from: location.pathname }} />;
   return children;
 }
+
+// Staff screens. The backend checks the role again on every call; this only decides what to show.
+export function RequireRole({ roles, children }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <Spinner />;
+  if (!user) return <Navigate to="/tutor/login" replace state={{ from: location.pathname }} />;
+  if (!roles.includes(user.role)) return <Navigate to="/tutor" replace />;
+  return children;
+}

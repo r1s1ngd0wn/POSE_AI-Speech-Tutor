@@ -216,3 +216,33 @@ body.mt-body { background: var(--mt-cream); margin: 0; }
 .mt-groups { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 4px; }
 .mt-group { border: 2px solid var(--mt-line); background: #fff; border-radius: var(--mt-r-pill); padding: 8px 18px; font: 800 16px var(--mt-body); color: var(--mt-ink); cursor: pointer; }
 .mt-group.on { background: var(--mt-primary-soft); border-color: var(--mt-primary); }
+/* Staff area: a teacher checks the scoring, an admin watches accounts and AI usage. Same shell as the
+   parent area (.mt-parent / .mt-side / .mt-main), so only the lists below need their own rules. */
+.mt-field select { height: 52px; border-radius: 14px; border: 2px solid var(--mt-sky); padding: 0 12px; font: 700 16px var(--mt-body); color: var(--mt-ink); background: #fff; }
+.mt-filters { display: flex; flex-wrap: wrap; gap: 16px; }
+.mt-filters .mt-field { min-width: 180px; }
+.mt-reviews { display: flex; flex-direction: column; gap: 16px; }
+.mt-review { background: #fff; border-radius: 20px; padding: 20px; box-shadow: var(--mt-shadow); display: flex; flex-direction: column; gap: 12px; }
+.mt-review header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mt-review header .mt-pill-line { cursor: default; }
+.mt-review h3 { font-size: 20px; }
+.mt-review-stars { font-size: 20px; letter-spacing: 2px; }
+.mt-review-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 0; }
+.mt-review-facts dt { font-weight: 800; font-size: 13px; color: var(--mt-ink-soft); }
+.mt-review-facts dd { margin: 2px 0 0; font-weight: 700; }
+.mt-table { display: flex; flex-direction: column; }
+.mt-tr { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 96px; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--mt-line); font-weight: 700; }
+.mt-table-logs .mt-tr { grid-template-columns: 1.2fr 1fr 1.2fr .6fr .6fr 1.2fr; }
+.mt-tr:last-of-type { border-bottom: 0; }
+.mt-th { font-size: 12px; font-weight: 800; color: var(--mt-ink-mute); letter-spacing: .06em; text-transform: uppercase; }
+.mt-tr b { display: block; } .mt-tr small { color: var(--mt-ink-soft); }
+.mt-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--mt-ink-mute); margin-right: 6px; }
+.mt-dot.on { background: var(--mt-leaf); } .mt-dot.bad { background: #B3264A; }
+.mt-danger-sm { width: auto; margin: 0; padding: 8px 14px; font-size: 13px; }
+.mt-trend { display: flex; align-items: flex-end; gap: 3px; height: 120px; }
+.mt-trend-bar { flex: 1; height: 100%; display: flex; align-items: flex-end; min-width: 3px; }
+.mt-trend-bar i { width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--mt-primary); }
+.mt-trend-bar i.bad { background: var(--mt-berry); }
+/* Narrow screens: a row becomes a short block. Two columns would pair values that do not belong together. */
+@media (max-width: 900px) { .mt-tr { grid-template-columns: 1fr 1fr; } .mt-table-logs .mt-tr { grid-template-columns: 1fr; gap: 4px; } .mt-th { display: none; } }
+.mt-trend-axis { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }

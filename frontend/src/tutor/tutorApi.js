@@ -46,6 +46,14 @@ export const tutorApi = {
   chats: (childId, token) => request(`${P}/children/${childId}/chats`, { headers: pin(token) }),
   chatDetail: (id, token) => request(`${P}/chats/${id}`, { headers: pin(token) }),
   deleteChat: (id, token) => request(`${P}/chats/${id}`, json("DELETE", undefined, token)),
+  // Teacher review (role teacher or admin). The answers come back de-identified; see tutorReviewService.
+  reviewSummary: () => request(`${P}/review/summary`),
+  reviewQueue: (query = {}) => {
+    const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString();
+    return request(`${P}/review/queue${qs ? `?${qs}` : ""}`);
+  },
+  judgeReview: (reviewId, body) => request(`${P}/review/${encodeURIComponent(reviewId)}/judgment`, json("POST", body)),
+
   speechStatus: () => request(`${P}/speech/status`),
   voiceLine: (id, query) => {
     const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null)).toString();
