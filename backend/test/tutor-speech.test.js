@@ -70,14 +70,16 @@ test("xAI speech to text: request shape and response mapping, with no confidence
   assert.equal(out.provider, "xai");
 });
 
-test("Groq speech to text: log-probability is only a proxy and is used for scoring only when switched on", async (t) => {
+test("Groq speech to text: the log-probability proxy counts towards clarity unless it is switched off", async (t) => {
   withEnv(t, { TUTOR_STT_PROVIDER: "groq", GROQ_API_KEY: "gsk-not-a-real-key", XAI_API_KEY: undefined, TUTOR_STT_USE_LOGPROB: undefined });
   mockProviders(t, () => json({ text: "I see a cat", duration: 2, segments: [{ avg_logprob: -0.2 }, { avg_logprob: -0.4 }] }));
+  const on = await speech.transcribe(audio, "audio/wav");
+  assert.ok(on.confidenceProxy > 0.7 && on.confidenceProxy < 0.8, String(on.confidenceProxy));
+  assert.equal(on.confidence, on.confidenceProxy);
+  process.env.TUTOR_STT_USE_LOGPROB = "false";
   const off = await speech.transcribe(audio, "audio/wav");
   assert.equal(off.confidence, null);
-  assert.ok(off.confidenceProxy > 0.7 && off.confidenceProxy < 0.8, String(off.confidenceProxy));
-  process.env.TUTOR_STT_USE_LOGPROB = "true";
-  assert.equal((await speech.transcribe(audio, "audio/wav")).confidence, off.confidenceProxy);
+  assert.equal(off.confidenceProxy, on.confidenceProxy);
 });
 
 test("speech to text failures are coded and never reveal the provider's reply", async (t) => {

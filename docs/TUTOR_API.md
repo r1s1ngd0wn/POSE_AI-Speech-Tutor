@@ -37,7 +37,7 @@ UPDATE public.profiles SET role = 'teacher' WHERE id = '<the teacher''s auth use
 | `TUTOR_TTS_PROVIDER` | `xai`. Unset means no server-side tutor voice (the browser's own voice) |
 | `XAI_API_KEY`, `GROQ_API_KEY` | Keys for the chosen speech providers. Server only, never in the frontend |
 | `TUTOR_TTS_VOICE` | Tutor voice, default `luna`; `cosmo` is another education voice |
-| `TUTOR_STT_USE_LOGPROB` | `true` lets Groq's rough log-probability confidence count towards the Clarity score (off by default; not calibrated) |
+| `TUTOR_STT_USE_LOGPROB` | Groq's rough log-probability confidence counts towards the Clarity score unless this is `false` (not calibrated for children's speech) |
 
 ## 2. Conventions
 

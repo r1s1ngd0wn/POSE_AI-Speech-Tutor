@@ -1,8 +1,8 @@
 {
-  "version": "tutor-1.0-provisional",
+  "version": "tutor-1.1-provisional",
   "note": "Provisional teaching defaults from SRS v0.3 section 6.3. A teacher reviews these before the pilot. STT confidence is a rough intelligibility signal, not a clinical pronunciation assessment.",
   "weights": { "clarity": 0.3, "accuracy": 0.3, "completeness": 0.2, "participation": 0.2 },
-  "stars": { "three": 4, "two": 2.5 },
+  "stars": { "three": 4, "two": 2.5, "oneStarAtAccuracy": 2 },
   "applicability": {
     "listen_repeat": ["clarity", "accuracy", "participation"],
     "name_picture": ["clarity", "accuracy", "participation"],

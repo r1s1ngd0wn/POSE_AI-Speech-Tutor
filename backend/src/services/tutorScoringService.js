@@ -211,7 +211,10 @@ function scoreAttempt(item, response, options = {}) {
   const weightSum = scored.reduce((sum, id) => sum + rubric.weights[id], 0);
   // Rounded so a mathematically exact 4.0 or 2.5 is not pushed under its threshold by floating-point error.
   const weightedBand = round(scored.reduce((sum, id) => sum + bands[id] * rubric.weights[id], 0) / weightSum, 6);
-  const stars = weightedBand >= rubric.stars.three ? 3 : weightedBand >= rubric.stars.two ? 2 : 1;
+  let stars = weightedBand >= rubric.stars.three ? 3 : weightedBand >= rubric.stars.two ? 2 : 1;
+  // Speaking clearly and quickly does not make a different answer a good one: when less than half of what was
+  // expected was said, the activity earns one star however high the other criteria are.
+  if (bands.accuracy !== undefined && bands.accuracy <= rubric.stars.oneStarAtAccuracy) stars = 1;
 
   return {
     ...base,

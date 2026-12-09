@@ -130,6 +130,18 @@ test("star thresholds are exact: a weighted band of 4.0 is three stars, 2.5 is t
   assert.equal(two.stars, 2, `weighted band was ${two.weightedBand}`);
 });
 
+test("a clear, quick answer with less than half the target words earns one star", () => {
+  const item = { activityType: "listen_repeat", acceptedAnswers: ["I see a cat"] };
+  const wrong = scoreAttempt(item, speech({ transcript: "I like the dog", confidence: 0.9, firstAttemptMs: 2000 }));
+  assert.equal(band(wrong, "accuracy"), 2);
+  assert.ok(wrong.weightedBand >= 2.5, "the other criteria alone would have given two stars");
+  assert.equal(wrong.stars, 1);
+  const half = scoreAttempt({ activityType: "listen_repeat", acceptedAnswers: ["red big dog runs"] },
+    speech({ transcript: "red big dog", confidence: 0.9, firstAttemptMs: 2000 }));
+  assert.ok(band(half, "accuracy") >= 4);
+  assert.ok(half.stars >= 2);
+});
+
 test("invalid input is rejected", () => {
   assert.throws(() => scoreAttempt({ activityType: "free_chat", acceptedAnswers: ["x"] }, speech({ transcript: "x" })), /Unknown activity/);
   assert.throws(() => scoreAttempt({ activityType: "listen_repeat" }, speech({ transcript: "x" })), /accepted answer/);

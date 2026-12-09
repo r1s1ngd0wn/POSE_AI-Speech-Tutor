@@ -9,7 +9,8 @@
 //         already omits a criterion that cannot be measured and renormalises the weights).
 //   groq  Groq's hosted Whisper. verbose_json gives each segment's average log-probability, which is only a
 //         rough stand-in for confidence and is not calibrated against children's speech. It is reported as
-//         confidenceProxy and is used for scoring only if TUTOR_STT_USE_LOGPROB=true.
+//         confidenceProxy. It counts towards Clarity unless TUTOR_STT_USE_LOGPROB=false: without it Clarity
+//         (30% of the score) would be left out of every spoken answer.
 // Text to speech (TUTOR_TTS_PROVIDER=xai): POST https://api.x.ai/v1/tts with a gentle education voice and a
 //   slightly slower speed for the younger age band. Audio is cached by (voice, speed, text), because the same
 //   short lines ("What is this?", "Great job!") are spoken constantly; this is where the cost assumption of
@@ -58,7 +59,7 @@ function status() {
   const stt = sttConfig();
   const tts = ttsConfig();
   return {
-    stt: { enabled: Boolean(stt), provider: stt?.provider ?? null, providesConfidence: stt?.provider === "groq" && env("TUTOR_STT_USE_LOGPROB") === "true", maxBytes: MAX_AUDIO_BYTES },
+    stt: { enabled: Boolean(stt), provider: stt?.provider ?? null, providesConfidence: stt?.provider === "groq" && useLogprob(), maxBytes: MAX_AUDIO_BYTES },
     tts: { enabled: Boolean(tts), provider: tts?.provider ?? null, voice: tts?.voice ?? null },
   };
 }
@@ -85,6 +86,8 @@ function describe(mimeType) {
   if (!extension) throw fail("Unsupported audio format.", 415, "AUDIO_FORMAT");
   return { mime, name: `answer.${extension}` };
 }
+
+const useLogprob = () => env("TUTOR_STT_USE_LOGPROB") !== "false";
 
 const meanLogprobConfidence = (segments) => {
   const usable = (segments || []).filter((s) => Number.isFinite(s?.avg_logprob));
@@ -120,7 +123,7 @@ async function transcribeGroq(cfg, audio, mime, name) {
       const proxy = meanLogprobConfidence(data?.segments);
       // Whisper names the field "word"; xAI names it "text". Both are normalised by the caller.
       const words = Array.isArray(data?.words) ? data.words.map((w) => ({ text: w?.word ?? w?.text, start: w?.start, end: w?.end })) : null;
-      return { text: data?.text, confidence: env("TUTOR_STT_USE_LOGPROB") === "true" ? proxy : null, confidenceProxy: proxy, words, durationSeconds: data?.duration };
+      return { text: data?.text, confidence: useLogprob() ? proxy : null, confidenceProxy: proxy, words, durationSeconds: data?.duration };
     },
   };
 }

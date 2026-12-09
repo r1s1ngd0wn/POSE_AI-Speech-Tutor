@@ -72,8 +72,9 @@ Browser (React)  ──HTTPS/JSON──▶  Express API  ──▶  Postgres (Su
 ### Scoring
 
 `backend/src/services/tutorScoringService.js` with the rubric in `backend/src/data/tutorRubric.json`
-(`tutor-1.0-provisional`). Each completed activity gets a band from 1 to 5 on the criteria that apply
-to it, and the weighted average becomes stars.
+(`tutor-1.1-provisional`). Each completed activity gets a band from 1 to 5 on the criteria that apply
+to it, and the weighted average becomes stars. An activity where less than half of the target words were said
+(accuracy band 2 or below) earns one star however high the other criteria are.
 
 | Criterion | Weight | Measured from |
 |---|---|---|
@@ -174,7 +175,7 @@ check how much of the model's output survives validation with `npm run try:lesso
 | `OPENROUTER_ZDR` | `true` asks for zero-data-retention endpoints only |
 | `TUTOR_LLM_TIMEOUT_MS` | Default 20000 (OpenRouter) or 90000 (local) |
 | `TUTOR_PIN_SECRET` | Signs the short-lived parent PIN tokens. Set a long random value in every deployment |
-| `TUTOR_STT_PROVIDER`, `TUTOR_TTS_PROVIDER`, `XAI_API_KEY`, `GROQ_API_KEY`, `TUTOR_TTS_VOICE` | Optional server-side speech (see [docs/TUTOR_API.md](docs/TUTOR_API.md)). Off unless a provider is chosen. The xAI speech-to-text returns no confidence, so Clarity is then left out of the score |
+| `TUTOR_STT_PROVIDER`, `TUTOR_TTS_PROVIDER`, `XAI_API_KEY`, `GROQ_API_KEY`, `TUTOR_TTS_VOICE` | Optional server-side speech (see [docs/TUTOR_API.md](docs/TUTOR_API.md)). Off unless a provider is chosen. The xAI speech-to-text returns no confidence, so Clarity is then left out of the score; Groq's rough log-probability confidence is used unless `TUTOR_STT_USE_LOGPROB=false` |
 
 Every model call is logged (provider, model, prompt version, tokens, duration, status; no prompts or
 replies) in the existing `ai_logs` table.
