@@ -281,3 +281,15 @@ test("open questions can name their category in any topic", async () => {
   assert.equal(result.meta.aiItems, 1);
   assert.equal(result.items.find((i) => i.source === "ai").prompt, "What color do you like?");
 });
+
+test("a yes/no question cannot point at an unseen thing or mark a child's own answer wrong", () => {
+  const topic = require("../src/data/tutorTopics.json").topics.numbers;
+  const ctx = { ageBand: "A", level: 3, topic, allowed: lessons.allowedWords({ topicId: "numbers", practiceWords: [] }) };
+  const ask = (prompt, answers) => lessons.normaliseItem({ activityType: "answer_question", prompt, acceptedAnswers: answers }, ctx);
+  const yes = [{ text: "Yes I do", targetWords: ["yes"] }];
+  const no = { text: "No I do not", targetWords: ["no"] };
+
+  assert.match(ask("Do you see five numbers?", [...yes, no]).reasons.join(), /cannot see/);
+  assert.match(ask("Do you like five?", yes).reasons.join(), /both a yes and a no/);
+  assert.ok(ask("Do you like five?", [...yes, no]).item);
+});

@@ -59,6 +59,8 @@ const topicVocab = (topicId) => new Set(tokens(topicsData.topics[topicId].vocab)
 // Every word the app knows about; learner-model practice words outside this set are ignored.
 const KNOWN_WORDS = new Set([...BASE_WORDS, ...Object.keys(topicsData.topics).flatMap((id) => [...topicVocab(id)])]);
 
+const UNSEEN_WORDS = new Set(["see", "look", "this", "that", "these", "those"]);
+
 function allowedWords({ topicId, practiceWords, character }) {
   // The category names are needed to ask open questions in any topic ("What color do you like?").
   const allowed = new Set([...BASE_WORDS, ...topicVocab(topicId), ...Object.keys(topicsData.categories)]);
@@ -191,6 +193,14 @@ function normaliseItem(raw, ctx) {
     if (!r.length) accepted.push({ text: stripEnd(text), ...(targets?.length ? { targetWords: targets } : {}) });
   }
   if (answerReasons.length) return { reasons: answerReasons };
+
+  // No picture is shown with these questions, so they must not point at something to look at.
+  if (tokens(prompt).some((w) => UNSEEN_WORDS.has(w))) return { reasons: ["prompt: refers to a picture the child cannot see"] };
+  // A question about the child ("Do you like...?", "Can you...?") has no wrong answer: accept yes and no.
+  const firstWords = new Set(accepted.map((a) => tokens(a.text)[0]));
+  if (/^(do|can) you\b/i.test(prompt) && !(firstWords.has("yes") && firstWords.has("no"))) {
+    return { reasons: ["acceptedAnswers: a question about the child must accept both a yes and a no answer"] };
+  }
 
   const targetWords = new Set(accepted.flatMap((a) => a.targetWords || tokens(a.text)));
   let choiceWords = Array.isArray(raw.choices) ? [...new Set(raw.choices.flatMap((c) => tokens(String(c)).slice(0, 1)))].slice(0, 3) : null;
